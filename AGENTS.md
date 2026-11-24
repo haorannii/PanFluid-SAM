@@ -40,11 +40,24 @@ These rules apply to all work in this repository.
 
 - Preserve existing work and unrelated user changes.
 - Use reusable modules under `src/` and thin entry points under `scripts/`.
+- Never hardcode Windows or machine-specific absolute paths in Python source. Use `pathlib`, command-line arguments, environment variables, and versioned YAML configuration templates.
+- Keep code portable across Windows local development and Linux GPU servers.
+- Training entry points must allow explicit device selection, configurable batch size, mixed precision, checkpoint saving, and resume-from-checkpoint behavior where applicable.
+- Keep medical data outside the source repository. GitHub is for code, non-sensitive configuration templates, and approved documentation only.
 - Add tests for data transformations, split logic, losses, and metrics where practical.
 - Run relevant tests after each major feature.
 - Update `docs/development_log.md` and `docs/experiment_log.md` as work progresses.
 - Record third-party source URLs, licenses, and exact commits or releases.
 - Do not perform destructive actions, large downloads, or long GPU training without first notifying the user and obtaining confirmation where required.
+
+## Compute environments
+
+- Environment A is the local development machine: Intel Core i9-14900HX, NVIDIA RTX 5060 Laptop GPU with 8 GB VRAM, 15.73 GB RAM, Python 3.10.22, PyTorch 2.8.0+cu129, and verified CUDA support.
+- Use Environment A for code development, preprocessing, LabelMe conversion, inference, smoke tests, debugging, small-scale training, evaluation, and visualization.
+- Environment B is professor-provided GPU infrastructure. Its GPU model, VRAM, operating system, scheduler, storage, and access method are `Unknown` until verified; never invent or assume them.
+- Do not reject a scientifically valuable model solely because Environment A has 8 GB VRAM. Evaluate whether higher-resolution training, fuller SAM/MedSAM fine-tuning, repeated seeds, cross-validation, or hyperparameter search can move to Environment B.
+- Any use of Environment B for medical data requires explicit confirmation that school, data-provider, privacy, ethics, access-control, and storage requirements are satisfied.
+- Record separate environment manifests and exact commands for local and professor-provided compute.
 
 ## Git safety
 

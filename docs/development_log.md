@@ -16,6 +16,11 @@
 - Added an executable environment-report utility and a standard-library unit test.
 - Installed PyTorch 2.8.0+cu129 and torchvision 0.23.0+cu129 from the official CUDA 12.9 wheel index.
 - Verified CUDA availability, RTX 5060 detection, compute capability 12.0, and a finite 1024 × 1024 GPU matrix multiplication.
+- Installed GitHub CLI 2.105.0, then stopped its broad OAuth flow at the user's request.
+- Configured repository-scoped authentication through Git Credential Manager using a fine-grained token restricted by the user to `haorannii/PanFluid-SAM`.
+- Verified the exact remote as a new personal repository: owner `haorannii`, private visibility, default branch `main`, and `Fork=False`.
+- Completed the first push to `https://github.com/haorannii/PanFluid-SAM` while preserving the full local commit history.
+- Adopted a two-environment compute strategy: verified local development plus optional professor-provided GPU resources whose specifications remain unknown.
 
 ### Verified findings
 
@@ -23,7 +28,7 @@
 - GPU: NVIDIA GeForce RTX 5060 Laptop GPU with 8151 MiB memory.
 - RAM: 15.73 GiB total.
 - Git is installed and has a global identity.
-- GitHub CLI, Conda, and uv are not installed.
+- GitHub CLI 2.105.0 and uv 0.13.9 are installed; Conda is not installed.
 - System Python 3.14.3 is unsuitable because its PyTorch import fails with a missing `_multiprocessing` module.
 
 ### Initial research decision
@@ -34,11 +39,11 @@
 
 ### In progress
 
-- Initialize the local Git repository and make the first reviewed commit.
 - Install and smoke-test only the selected model-specific libraries; do not download all candidate repositories or weights.
+- Begin the portable Phase 2 data-inspection and LabelMe preprocessing implementation.
 
 ### Blockers and decisions needed
 
-- GitHub repository creation cannot use `gh` until GitHub CLI is installed and authenticated, or another approved GitHub connection is available.
 - Dataset inspection cannot start until the local data location and patient/slice naming rules are available.
+- Professor-provided GPU specifications, server operating environment, storage, and access method remain unknown.
 - The spreadsheet artifact runtime was unavailable when validating `research/papers.csv`; a standards-based CSV parse check succeeded instead (9 rows, 28 columns, 9 unique IDs, no missing titles or verification statuses).

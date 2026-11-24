@@ -22,6 +22,26 @@ Assessment date: 2026-11-24 (Asia/Shanghai)
 - The machine has adequate disk space for selected repositories and necessary weights, but downloads must remain selective.
 - Available system memory was low during inspection. Close memory-heavy applications before preprocessing or training and monitor data-loader worker counts.
 
+## Two-environment compute strategy
+
+### Environment A — Local development
+
+Use the verified local computer for development, preprocessing, LabelMe JSON-to-mask conversion, inference, smoke tests, debugging, small-scale training, evaluation, and visualization. Local resource constraints should shape smoke-test sizes and debugging settings, not automatically eliminate scientifically valuable candidates.
+
+### Environment B — Professor-provided GPU resources
+
+Professor-provided compute may be used for fuller SAM/MedSAM fine-tuning, higher input resolution, repeated random seeds, patient-level cross-validation, more expensive comparisons, and hyperparameter optimization.
+
+The GPU model, VRAM, CPU, RAM, operating system, scheduler, storage, network, and access method are currently `Unknown`. No experiment plan may claim or depend on a specific server configuration until it is measured. Medical-data use requires prior confirmation of school and data-provider privacy, ethics, security, access-control, and storage requirements.
+
+## Model-selection implication
+
+An 8 GB local VRAM estimate is no longer an exclusion criterion by itself. Candidate models should be classified as:
+
+1. locally runnable;
+2. locally smoke-testable but requiring Environment B for the intended experiment; or
+3. unsuitable for reasons independent of compute, such as licensing, unavailable code, irreproducibility, or poor task fit.
+
 ## Required follow-up
 
 - GPU execution is verified with PyTorch 2.8.0+cu129; repeat the check after future environment changes.

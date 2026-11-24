@@ -4,6 +4,21 @@
 
 The active delivery cycle is ten days. Scope and final objectives are unchanged. Work is compressed through tighter daily milestones and parallel research/documentation, while privacy and experimental-validity gates remain mandatory.
 
+## Compute allocation
+
+- **Environment A:** local Windows development on RTX 5060 Laptop GPU (8 GB). Owns preprocessing, smoke tests, debugging, small runs, inference, metrics, and visualization.
+- **Environment B:** professor-provided GPU resources, specifications currently unknown. May own high-resolution or fuller fine-tuning, repeated seeds, patient-level cross-validation, complex training, and hyperparameter optimization after access and medical-data governance are verified.
+- Scientific candidates are not rejected solely because they exceed local training VRAM. Every such candidate must still have a locally testable code path and a documented Environment B plan.
+
+## Portability requirements
+
+- Use `pathlib`; do not hardcode Windows absolute paths in Python source.
+- Store paths and experiment parameters in YAML templates or command-line arguments.
+- Support Windows and Linux path semantics.
+- Allow explicit CPU/GPU device selection, flexible batch size, mixed precision, checkpoint saving, and resume.
+- Record exact dependencies and environment-specific launch commands.
+- Keep patient data outside Git and outside the source checkout where practical.
+
 ## Daily plan
 
 | Day | Main deliverables | Exit criteria |
@@ -27,6 +42,7 @@ The active delivery cycle is ten days. Scope and final objectives are unchanged.
 - No fabricated results or unverified citations.
 - No long training before an end-to-end smoke test.
 - Prompt source and automation level must be stated for every SAM experiment.
+- No transfer of medical data to Environment B until governance and access controls are confirmed.
 
 ## Priority under schedule pressure
 

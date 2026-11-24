@@ -6,6 +6,16 @@
 
 PanFluid-SAM is a data-efficient medical image segmentation project for peripancreatic fluid on CT images. The current ten-day delivery phase focuses on a reproducible 2D segmentation pipeline, patient-level evaluation, pretrained foundation-model inference, and a small-data learning experiment.
 
+## Repository
+
+- Owner: `haorannii`
+- Repository: `PanFluid-SAM`
+- Visibility: Private
+- Default branch: `main`
+- URL: <https://github.com/haorannii/PanFluid-SAM>
+
+This is a standalone personal repository created from the existing local FYP history. It is not a fork, template, copy, organization repository, or course-project repository.
+
 ## Project overview
 
 - Data currently reported: approximately 18 patients and 392 annotated 2D CT slices; exact counts remain unverified.
@@ -38,6 +48,17 @@ Three-dimensional volumetry and pancreatitis severity grading remain long-term p
 - **Fine-tuned model:** MedSAM mask-decoder fine-tuning or another resource-compatible parameter-efficient strategy.
 
 The final model choice will follow literature review, license checks, official-code verification, data inspection, and local smoke tests.
+
+## Compute strategy
+
+PanFluid-SAM uses two complementary environments:
+
+- **Environment A — Local development:** code development, data preprocessing, LabelMe conversion, model inference, smoke tests, debugging, small-scale training, evaluation, and visualization on the RTX 5060 Laptop GPU with 8 GB VRAM.
+- **Environment B — Professor-provided GPU resources:** conditional use for larger fine-tuning runs, higher-resolution training, repeated seeds, patient-level cross-validation, more complex models, and hyperparameter optimization.
+
+Environment B specifications and access are not yet known. Candidate models will not be excluded solely because of local VRAM, but no server capability will be assumed before verification. Medical data may be transferred to professor-provided infrastructure only after applicable school, ethics, data-provider, privacy, storage, and access-control requirements are confirmed.
+
+Python code must remain portable across Windows and Linux: paths use `pathlib` and configuration/CLI inputs, while training parameters such as device, batch size, mixed precision, and checkpoints remain configurable.
 
 ## Installation
 
