@@ -14,6 +14,8 @@
 - Compared U-Net, MedSAM, UniverSeg, nnU-Net, SAM, SAM 2, and SAMed against the local hardware and ten-day constraint.
 - Installed uv 0.13.9, installed CPython 3.10.22, and created a working project-local `.venv`.
 - Added an executable environment-report utility and a standard-library unit test.
+- Installed PyTorch 2.8.0+cu129 and torchvision 0.23.0+cu129 from the official CUDA 12.9 wheel index.
+- Verified CUDA availability, RTX 5060 detection, compute capability 12.0, and a finite 1024 × 1024 GPU matrix multiplication.
 
 ### Verified findings
 
@@ -33,7 +35,7 @@
 ### In progress
 
 - Initialize the local Git repository and make the first reviewed commit.
-- Install and validate an official CUDA-enabled PyTorch build after approval for the large download.
+- Install and smoke-test only the selected model-specific libraries; do not download all candidate repositories or weights.
 
 ### Blockers and decisions needed
 

@@ -1,3 +1,6 @@
-# Dependencies will be pinned after creating and validating an isolated
-# Python 3.10/3.11 environment. Do not install this file into the current
-# system Python 3.14 interpreter.
+# Application dependencies will be added only after their model-specific
+# smoke tests. Install the verified CUDA stack separately with:
+#
+#   uv pip install --python .venv/Scripts/python.exe -r requirements-torch.txt
+#
+# Do not install project packages into the system Python 3.14 interpreter.

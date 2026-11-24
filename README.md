@@ -41,12 +41,12 @@ The final model choice will follow literature review, license checks, official-c
 
 ## Installation
 
-The existing system Python 3.14 installation is not a valid project environment. Environment creation instructions will be finalized after compatibility checks. Do not install the current `requirements.txt` into the system interpreter.
+The existing system Python 3.14 installation is not a valid project environment. A verified project-local environment now uses Python 3.10.22, PyTorch 2.8.0+cu129, and torchvision 0.23.0+cu129. CUDA tensor execution succeeds on the RTX 5060 Laptop GPU. Do not install project packages into the system interpreter.
 
 Planned environment:
 
-- Python 3.10 or 3.11 in an isolated virtual environment.
-- A PyTorch build selected from the official compatibility matrix.
+- Python 3.10.22 in `.venv`.
+- The pinned CUDA stack in `requirements-torch.txt`.
 - Project dependencies pinned only after successful local smoke tests.
 
 See `docs/environment_setup.md` for the verified status.

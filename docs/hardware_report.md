@@ -24,6 +24,6 @@ Assessment date: 2026-11-24 (Asia/Shanghai)
 
 ## Required follow-up
 
-- Verify GPU execution after a clean compatible PyTorch environment is created.
+- GPU execution is verified with PyTorch 2.8.0+cu129; repeat the check after future environment changes.
 - Record peak GPU memory during each smoke test and experiment.
 - Recheck free RAM immediately before training.
