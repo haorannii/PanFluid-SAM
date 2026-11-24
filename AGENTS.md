@@ -48,6 +48,13 @@ These rules apply to all work in this repository.
 
 ## Git safety
 
+- The only permitted GitHub destination for this project is the new, independent personal repository `haorannii/PanFluid-SAM` at `https://github.com/haorannii/PanFluid-SAM`.
+- The repository owner must be the personal account `haorannii`; visibility must remain `Private`; the default branch must remain `main`.
+- Create the remote repository from this existing local project and preserve its complete commit history. Never create it by forking, copying, importing, templating, or modifying another repository.
+- Do not associate PanFluid-SAM with any organization, team, classroom, course project, or other repository.
+- Never access, inspect, modify, clone, fork, or otherwise operate on `XJTLU-CSI301-Group27` or any repository belonging to that organization.
+- Before every push, verify the exact remote URL, owner, private visibility, default branch, staged/tracked files, and medical-data exclusions.
+- Prefer authentication and permissions limited to `haorannii/PanFluid-SAM` whenever GitHub supports that scope. Never request a password or a Personal Access Token from the user.
 - Review `git status` and staged paths before every commit.
 - Never use an unchecked blanket add when sensitive paths may exist.
 - Keep commits focused with descriptive English messages.
