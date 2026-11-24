@@ -53,7 +53,9 @@ The core stack uses Python 3.10 because MedSAM's official setup recommends it an
 
 The verified CUDA stack is pinned in `requirements-torch.txt`. PyTorch 2.8.0+cu129 reports CUDA runtime 12.9 and detects the RTX 5060 Laptop GPU with compute capability 12.0. A 1024 × 1024 GPU matrix multiplication completed with finite output; peak allocated memory for this smoke test was approximately 27.12 MiB.
 
-Model-specific libraries are not yet installed. Add and pin them only after import and minimal inference/training smoke tests.
+UniverSeg is installed from official commit `833a0c34c65e38d675e21bd48ddec6797cc03259` with `einops==0.8.2`, `nibabel==5.4.2`, and `pydantic==1.10.27`. Its official pretrained weight was loaded successfully and is stored only in the ignored `pretrained/` directory. `requirements-models.txt` records the reproducible installation source.
+
+MedSAM official commit `d71e8a1a99ad751840a22a7fa3ecfb4166fb1488` was verified, but its source installation did not complete because the current GitHub download connection sustained only approximately 20 KiB/s and reset repeatedly. A partial ignored archive is resumable; MedSAM is not yet installed and no MedSAM inference result is claimed.
 
 No CUDA toolkit installation is assumed from the driver-reported CUDA 12.9 value. A PyTorch binary normally supplies the required CUDA runtime components; compatibility must be verified from official PyTorch documentation.
 

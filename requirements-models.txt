@@ -1,0 +1,6 @@
+# Optional model-specific dependencies verified separately from the core stack.
+# UniverSeg official commit: 833a0c34c65e38d675e21bd48ddec6797cc03259
+einops==0.8.2
+nibabel==5.4.2
+pydantic==1.10.27
+universeg @ https://github.com/JJGO/UniverSeg/archive/833a0c34c65e38d675e21bd48ddec6797cc03259.zip

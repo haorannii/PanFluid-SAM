@@ -4,6 +4,8 @@
 
 The active delivery cycle is ten days. Scope and final objectives are unchanged. Work is compressed through tighter daily milestones and parallel research/documentation, while privacy and experimental-validity gates remain mandatory.
 
+The primary deliverable is evidence that SAM-based few-shot learning and data-efficient adaptation can reduce dependence on expert annotations. A conventional U-Net result alone is not a sufficient project outcome.
+
 ## Compute allocation
 
 - **Environment A:** local Windows development on RTX 5060 Laptop GPU (8 GB). Owns preprocessing, smoke tests, debugging, small runs, inference, metrics, and visualization.
@@ -25,12 +27,12 @@ The active delivery cycle is ten days. Scope and final objectives are unchanged.
 | --- | --- | --- |
 | 1 | Repository, hardware/software audit, safety rules, research launch | Local repository exists; reports record verified state; literature queries started |
 | 2 | Literature synthesis, candidate repository verification, model shortlist, isolated environment | Evidence-backed shortlist and compatible Python/PyTorch environment |
-| 3 | Official model smoke tests and required weight plan | Selected candidates import and complete minimal inference, or blockers are documented |
-| 4 | Data audit, LabelMe conversion, overlays, quality report | Counts, labels, shapes, pairing errors, and sample outputs verified |
-| 5 | Patient-level splits, dataset pipeline, U-Net smoke test and training start | Leakage-safe split and end-to-end baseline step succeed |
-| 6 | Baseline evaluation and pretrained MedSAM experiment | Reproducible metrics and prompt protocol recorded |
-| 7 | Few-shot/in-context experiment | Support/query protocol and shot definition recorded; no test leakage |
-| 8 | MedSAM fine-tuning | Resource-compatible fine-tuning run and comparison completed or blocker evidenced |
+| 3 | Official UniverSeg and MedSAM compatibility tests and weight plan | UniverSeg pretrained inference succeeds; MedSAM code/checkpoint state and blockers are measured |
+| 4 | Real-data audit, LabelMe conversion, overlays, and patient mapping | Counts, labels, shapes, pairing errors, source immutability, and sample outputs verified |
+| 5 | Frozen patient-level split, dataset pipeline, and low-data U-Net baseline | Leakage-safe 1/3/5/10/all subsets and an end-to-end baseline step succeed |
+| 6 | Pretrained MedSAM experiment and initial SAM parameter update | Prompt protocol is fixed; at least one limited-data update run completes |
+| 7 | UniverSeg support/query experiment | Image-shot and patient-shot definitions are explicit; support never uses test patients |
+| 8 | MedSAM fine-tuning and parameter-efficient comparison | Decoder-only/full/LoRA choice is justified and compared under matched prompts |
 | 9 | Unified evaluation, plots, and failure analysis | Comparable protocol, metrics, visualizations, and failure cases |
 | 10 | Reproduction check, documentation, and delivery | Clean instructions, tracked artifacts, final report, and remaining-work list |
 
@@ -46,4 +48,12 @@ The active delivery cycle is ten days. Scope and final objectives are unchanged.
 
 ## Priority under schedule pressure
 
-The minimum defensible phase delivery is one trainable baseline, one pretrained SAM inference experiment, one true few-shot or small-data experiment, and a real evaluation on a leakage-safe test set. Additional model breadth must not displace these core results.
+The minimum defensible phase delivery is one low-data supervised baseline, one pretrained MedSAM inference experiment, one SAM/MedSAM parameter-update experiment, one genuine support/query or in-context experiment, and a scaling comparison on a leakage-safe fixed test set. Additional model breadth must not displace these core results.
+
+## Fixed comparison framework
+
+- Initial private split: 12 training patients, 3 validation patients, and 3 test patients, seed `20261124`.
+- Nested training groups: 1, 3, 5, 10, and all 12 available training patients.
+- Validation and test groups remain fixed across the scaling study.
+- The split is structurally valid but becomes the final frozen experimental split only after target-label semantics and mask policy are confirmed.
+- Repeated seeds are optional on the local machine and prioritized for professor-provided compute after governance approval.

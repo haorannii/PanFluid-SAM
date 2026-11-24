@@ -55,6 +55,27 @@
 
 ### Blockers and decisions needed
 
-- Dataset inspection cannot start until the local data location and patient/slice naming rules are available.
+- Final binary target-mask construction is blocked on medical confirmation of eight observed LabelMe label meanings and merge/exclusion rules.
 - Professor-provided GPU specifications, server operating environment, storage, and access method remain unknown.
 - The spreadsheet artifact runtime was unavailable when validating `research/papers.csv`; a standards-based CSV parse check succeeded instead (9 rows, 28 columns, 9 unique IDs, no missing titles or verification statuses).
+
+## 2026-11-24 — Few-shot/SAM research direction revision
+
+### Completed
+
+- Made SAM-based few-shot learning and data-efficient fine-tuning the permanent core research direction; reclassified U-Net as a necessary baseline only.
+- Audited the private real dataset without modifying source files: 18 patient folders, 395 images, 392 JSON files, 392 complete pairs, and 1,237 polygon annotations.
+- Preserved all eight observed labels as distinct technical classes and converted all 392 paired annotations successfully; no label was skipped and no conversion failed.
+- Verified source immutability by comparing SHA-256 hashes and the source file set before and after conversion.
+- Read the private audit workbook through a read-only spreadsheet workflow and confirmed 18 patient records, nine annotators, and seven folder/workbook naming mismatches.
+- Implemented and tested leakage-safe patient-level splitting with nested 1/3/5/10/all training-patient subsets.
+- Generated the ignored private split manifest with seed `20261124`: 12 train, 3 validation, and 3 test patients; pairwise overlap is zero.
+- Installed UniverSeg from official commit `833a0c34c65e38d675e21bd48ddec6797cc03259` and loaded the official research-use pretrained weight.
+- Completed synthetic CUDA smoke tests for both uninitialized and pretrained UniverSeg; official pretrained forward inference succeeded.
+- Verified MedSAM official commit `d71e8a1a99ad751840a22a7fa3ecfb4166fb1488`. Source installation remains incomplete because of a slow/resetting GitHub connection; no MedSAM inference is claimed.
+
+### Current blockers
+
+- The eight annotation labels require a medical merge/exclusion decision before any binary fluid-segmentation training or metric calculation.
+- Visual overlay sampling remains required after the final target-mask rule is fixed.
+- MedSAM source/checkpoint acquisition must resume through a more stable network path; the partial source archive is local and ignored.

@@ -28,6 +28,8 @@ Source: [PubMed](https://pubmed.ncbi.nlm.nih.gov/40039000/), DOI: [10.1109/EMBC5
 
 ## 2. Foundation and few-shot segmentation evidence
 
+The revised research question prioritizes methods that explicitly address limited annotation through pretrained representations, support/query conditioning, or efficient parameter updates. A model trained conventionally on a small dataset is described as low-data supervised learning, not automatically as few-shot learning.
+
 ### MedSAM
 
 MedSAM fine-tunes the SAM architecture on 1,570,263 image-mask pairs spanning 10 medical-imaging modalities. The 2024 Nature Communications paper evaluates 86 internal and 60 external tasks. It is a promptable model: a point or bounding box specifies the target. The official repository provides a ViT-B checkpoint, inference examples, and training code; it recommends Python 3.10 and PyTorch 2.0.
@@ -44,6 +46,20 @@ This is the most direct candidate for a genuine in-context/few-shot experiment. 
 
 Sources: [CVF paper](https://openaccess.thecvf.com/content/ICCV2023/html/Butoi_UniverSeg_Universal_Medical_Image_Segmentation_ICCV_2023_paper.html), [official repository](https://github.com/JJGO/UniverSeg).
 
+The official implementation and pretrained weights were locally verified on 2026-11-24. A synthetic two-support GPU forward pass succeeded. This establishes software compatibility only; it does not establish accuracy on peripancreatic fluid.
+
+### Few-shot cross-attention and prototype methods
+
+CAT-Net is an explicit support/query few-shot method for medical image segmentation. Its cross masked-attention transformer focuses query and support representations on foreground correlations and the official repository includes abdominal CT workflows based on the Synapse dataset. It is a genuine episodic few-shot candidate, but it requires training and additional adaptation work; therefore it remains P2 until UniverSeg and SAM-based experiments are secured.
+
+Sources: [paper](https://arxiv.org/abs/2303.13867), [official repository](https://github.com/hust-linyi/CAT-Net).
+
+### SAM parameter-efficient adaptation
+
+SAMed applies LoRA to the SAM image encoder and jointly fine-tunes the prompt encoder and mask decoder for semantic medical-image segmentation. It demonstrates a clear parameter-efficient adaptation mechanism, unlike merely training a small model on few images. The official implementation targets Ubuntu 18.04, Python 3.7.11, and PyTorch 1.9.1, so direct reproduction in the current Python 3.10/PyTorch 2.8 environment is higher-risk. Its design remains evidence for the LoRA comparison, while a smaller compatible MedSAM adapter may be implemented locally.
+
+Sources: [paper](https://arxiv.org/abs/2304.13785), [official repository](https://github.com/hitachinsk/SAMed).
+
 ### U-Net and nnU-Net baselines
 
 nnU-Net automatically configures preprocessing, architecture, training, and post-processing for a biomedical segmentation dataset and remains a strong reference framework. The current official repository supports 2D and 3D workflows and Windows, and now requires Python 3.11 or newer. For this ten-day project, a compact U-Net implemented through `segmentation_models.pytorch` is lower-risk as the first baseline; a 2D nnU-Net experiment is a secondary option if data conversion and training time permit.
@@ -58,13 +74,14 @@ Source: [international consensus article](https://doi.org/10.1136/gutjnl-2012-30
 
 ## 4. Initial conclusion for PanFluid-SAM
 
-The initial evidence supports three complementary experiments:
+The evidence supports four complementary experiment families:
 
-1. A supervised 2D U-Net baseline for a stable, trainable reference.
-2. MedSAM inference with a clearly labeled box-prompt protocol, followed by resource-limited fine-tuning if feasible.
-3. UniverSeg as the genuine in-context few-shot experiment using support samples from training patients only.
+1. Nested low-data supervised U-Net runs as a control, not the project contribution.
+2. MedSAM inference with a clearly labeled box-prompt protocol.
+3. MedSAM/SAM limited-data parameter updates, including decoder-only or LoRA-style adaptation.
+4. UniverSeg as the genuine in-context few-shot experiment using support samples from training patients only.
 
-nnU-Net is scientifically strong but has higher setup and training cost. SAM/SAM 2 and SAMed are useful comparison candidates, but they should not displace the three core experiments during the ten-day cycle.
+nnU-Net and CAT-Net are scientifically useful but have higher setup/training cost. They must not displace MedSAM adaptation, UniverSeg, and the fixed low-data scaling comparison during the ten-day cycle.
 
 ## 5. Limitations of this search pass
 

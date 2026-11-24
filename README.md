@@ -26,28 +26,29 @@ This is a standalone personal repository created from the existing local FYP his
 
 ## Research question
 
-How can pretrained medical image segmentation models and few-shot learning techniques be utilized to achieve effective peripancreatic fluid segmentation with limited annotated CT images?
+How can SAM-based few-shot learning and data-efficient fine-tuning alleviate the shortage of annotated medical images for peripancreatic fluid segmentation?
+
+如何利用基于 SAM 的小样本学习与高效微调技术，缓解胰周积液医学图像分割中的标注数据不足问题？
 
 ## Current objectives
 
-1. Audit the images, annotations, labels, patient identifiers, and slice organization without modifying the source data.
-2. Convert supported LabelMe annotations to pixel masks with validation and overlays.
-3. Split data strictly at patient level.
-4. Train and evaluate a reproducible U-Net baseline.
-5. Evaluate pretrained MedSAM with explicitly documented prompts.
-6. Evaluate a genuine few-shot or in-context segmentation approach such as UniverSeg.
-7. Fine-tune MedSAM if the local hardware and ten-day schedule permit a defensible experiment.
+1. Quantify performance as the number of annotated training patients changes under a fixed patient-level validation/test split.
+2. Evaluate genuine support/query few-shot or in-context segmentation with UniverSeg.
+3. Evaluate pretrained MedSAM with explicitly documented prompt sources.
+4. Perform at least one real SAM/MedSAM parameter-update experiment using limited labeled patients.
+5. Compare full or decoder-only fine-tuning with a parameter-efficient strategy such as LoRA where feasible.
+6. Retain U-Net only as a reproducible low-data supervised baseline.
+7. Build a reliable segmentation foundation for later volumetry and severity grading without overstating what the current BMP data supports.
 
 Three-dimensional volumetry and pancreatitis severity grading remain long-term project goals. They are not claimed as completed in this phase.
 
-## Candidate methodology
+## Method priority
 
-- **Baseline:** U-Net with a pretrained encoder where justified.
-- **Foundation model:** MedSAM with bounding-box prompts.
-- **Few-shot model:** UniverSeg or a better verified alternative.
-- **Fine-tuned model:** MedSAM mask-decoder fine-tuning or another resource-compatible parameter-efficient strategy.
+- **P0 core:** UniverSeg support/query inference; MedSAM limited-data fine-tuning; SAM/MedSAM parameter-efficient adaptation; nested training-patient scaling experiments.
+- **P1 controls:** U-Net low-data supervised baseline; pretrained MedSAM without task fine-tuning; fine-tuned MedSAM; LoRA or a comparable parameter-efficient method.
+- **P2 exploration:** SAMed, LiteMedSAM, MedSAM2, SSL-ALPNet, CAT-Net, and automatic prompts after code/weight/license verification.
 
-The final model choice will follow literature review, license checks, official-code verification, data inspection, and local smoke tests.
+Low-data supervised learning is not automatically called few-shot learning. Support/query inference, transfer learning, fine-tuning, in-context learning, meta-learning, and data augmentation are reported separately.
 
 ## Compute strategy
 
@@ -128,4 +129,4 @@ The project license is not yet selected. Third-party repositories, weights, lice
 
 ## Status
 
-Phase 2 preprocessing code is implemented and unit-tested; real-data validation awaits the local dataset path and verified naming/label rules. See `docs/development_log.md` for verified work and open blockers.
+Real-data auditing, technical mask conversion, an initial patient-level split, and a pretrained UniverSeg smoke test are complete. Final binary target-mask semantics still require confirmation before model accuracy experiments. See `docs/development_log.md` for verified work and open blockers.

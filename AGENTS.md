@@ -9,6 +9,8 @@ These rules apply to all work in this repository.
 - Read `AGENTS.md`, `README.md`, and `docs/development_log.md` before starting a new development phase.
 - Explain completed work, why it was needed, observed results, and the next step at each major checkpoint.
 - The active delivery cycle is **10 days**, not 15 days. Project content and objectives are unchanged.
+- The permanent core research question is: **How can SAM-based few-shot learning and data-efficient fine-tuning alleviate the shortage of annotated medical images for peripancreatic fluid segmentation?**
+- Few-shot learning and small-data adaptation of pretrained SAM/MedSAM are the research core. U-Net is a necessary supervised baseline, not the main contribution.
 
 ## Evidence and research integrity
 
@@ -16,6 +18,7 @@ These rules apply to all work in this repository.
 - Mark unverified information as `Unverified` or `Unknown`.
 - Distinguish pancreas segmentation from peripancreatic fluid segmentation.
 - Distinguish few-shot learning, transfer learning, fine-tuning, zero-shot inference, in-context segmentation, and parameter-efficient fine-tuning.
+- Do not call a method few-shot merely because it is trained on a small dataset. Label low-data supervised learning, support/query inference, transfer learning, fine-tuning, meta-learning, and augmentation accurately.
 - Describe an experiment as completed only after it has actually run and its outputs have been inspected.
 - Record important technical decisions and their evidence in project documentation.
 
@@ -35,6 +38,10 @@ These rules apply to all work in this repository.
 - Define empty-mask metric behavior and report patient-level results in addition to slice-level results.
 - Fix and record random seeds, environment versions, data splits, and experiment configurations.
 - Run a small smoke test before a long training job.
+- For trainable models, record training-patient count, slice count, mask count, trainable parameters, runtime, peak GPU memory, Dice, IoU, precision, recall, and patient-level metrics.
+- Use fixed validation and test patients across nested 1/3/5/10/all-training-patient comparisons. Record the seed and exact private split manifest.
+- For support-set methods, state whether a shot is an image or a patient. Support samples must come only from training patients.
+- Apply augmentation only to training data. An augmented slice is never a new independent patient.
 
 ## Engineering workflow
 
@@ -47,6 +54,8 @@ These rules apply to all work in this repository.
 - Add tests for data transformations, split logic, losses, and metrics where practical.
 - Run relevant tests after each major feature.
 - Update `docs/development_log.md` and `docs/experiment_log.md` as work progresses.
+- At the end of every Codex task, create a new `docs/sessions/YYYY-MM-DD_session_NNN.md` report and update `docs/project_status.md`, `docs/development_log.md`, `docs/technical_notes.md`, `docs/project_plan.md`, and `docs/experiment_log.md` when experiments were involved.
+- Session reports committed to Git must exclude patient identifiers, annotator identities, private medical-data paths, images, and private output paths.
 - Record third-party source URLs, licenses, and exact commits or releases.
 - Do not perform destructive actions, large downloads, or long GPU training without first notifying the user and obtaining confirmation where required.
 
@@ -58,6 +67,13 @@ These rules apply to all work in this repository.
 - Do not reject a scientifically valuable model solely because Environment A has 8 GB VRAM. Evaluate whether higher-resolution training, fuller SAM/MedSAM fine-tuning, repeated seeds, cross-validation, or hyperparameter search can move to Environment B.
 - Any use of Environment B for medical data requires explicit confirmation that school, data-provider, privacy, ethics, access-control, and storage requirements are satisfied.
 - Record separate environment manifests and exact commands for local and professor-provided compute.
+
+## Model research priority
+
+- **P0 core:** Few-shot medical image segmentation, SAM-based few-shot learning, MedSAM few-shot fine-tuning, UniverSeg, parameter-efficient fine-tuning, and transfer learning.
+- **P1 controls:** U-Net, pretrained MedSAM without task fine-tuning, task-fine-tuned MedSAM, and MedSAM/SAM LoRA or another parameter-efficient adaptation.
+- **P2 exploration:** SAMed, LiteMedSAM, MedSAM2, SSL-ALPNet, automatic prompt generation, and newer candidates only when official code, weights, license, and reproducibility are verified.
+- Under schedule pressure, reduce model breadth and repeated combinations before sacrificing a SAM parameter-update experiment, a genuine few-shot/in-context experiment, and low-data scaling comparisons.
 
 ## Git safety
 
