@@ -1,0 +1,108 @@
+# PanFluid-SAM
+
+**SAM-Based Peripancreatic Fluid Volumetry and Pancreatitis Severity Grading**
+
+**基于 SAM 的胰周积液体积定量与胰腺炎严重程度分级**
+
+PanFluid-SAM is a data-efficient medical image segmentation project for peripancreatic fluid on CT images. The current ten-day delivery phase focuses on a reproducible 2D segmentation pipeline, patient-level evaluation, pretrained foundation-model inference, and a small-data learning experiment.
+
+## Project overview
+
+- Data currently reported: approximately 18 patients and 392 annotated 2D CT slices; exact counts remain unverified.
+- Source format: BMP images with LabelMe JSON annotations.
+- Primary framework: PyTorch.
+- Development platform: Windows with an NVIDIA laptop GPU.
+- Repository policy: code and non-sensitive documentation only. Patient data must never be committed or uploaded.
+
+## Research question
+
+How can pretrained medical image segmentation models and few-shot learning techniques be utilized to achieve effective peripancreatic fluid segmentation with limited annotated CT images?
+
+## Current objectives
+
+1. Audit the images, annotations, labels, patient identifiers, and slice organization without modifying the source data.
+2. Convert supported LabelMe annotations to pixel masks with validation and overlays.
+3. Split data strictly at patient level.
+4. Train and evaluate a reproducible U-Net baseline.
+5. Evaluate pretrained MedSAM with explicitly documented prompts.
+6. Evaluate a genuine few-shot or in-context segmentation approach such as UniverSeg.
+7. Fine-tune MedSAM if the local hardware and ten-day schedule permit a defensible experiment.
+
+Three-dimensional volumetry and pancreatitis severity grading remain long-term project goals. They are not claimed as completed in this phase.
+
+## Candidate methodology
+
+- **Baseline:** U-Net with a pretrained encoder where justified.
+- **Foundation model:** MedSAM with bounding-box prompts.
+- **Few-shot model:** UniverSeg or a better verified alternative.
+- **Fine-tuned model:** MedSAM mask-decoder fine-tuning or another resource-compatible parameter-efficient strategy.
+
+The final model choice will follow literature review, license checks, official-code verification, data inspection, and local smoke tests.
+
+## Installation
+
+The existing system Python 3.14 installation is not a valid project environment. Environment creation instructions will be finalized after compatibility checks. Do not install the current `requirements.txt` into the system interpreter.
+
+Planned environment:
+
+- Python 3.10 or 3.11 in an isolated virtual environment.
+- A PyTorch build selected from the official compatibility matrix.
+- Project dependencies pinned only after successful local smoke tests.
+
+See `docs/environment_setup.md` for the verified status.
+
+## Usage, training, and evaluation
+
+These interfaces are **In Progress**. Commands will be documented only after the corresponding code has been executed successfully. Planned entry points include:
+
+- data audit and LabelMe conversion;
+- patient-level split generation;
+- baseline training;
+- model inference;
+- metric calculation and visualization.
+
+Primary metrics will include Dice, IoU, precision, recall/sensitivity, and HD95 when meaningful. Results will be reported at patient and slice levels with explicit empty-mask rules.
+
+## Experimental results
+
+**In Progress.** No model performance numbers are reported until they come from reproducible local runs on the real dataset.
+
+## Project structure
+
+```text
+configs/           Experiment configuration
+data/              Local raw, processed, and split data (ignored by Git)
+docs/              Plans, reports, logs, and technical notes
+experiments/       Reproducible experiment records
+research/          Literature review and model comparison
+results/           Local predictions, figures, and metrics
+scripts/           Command-line entry points
+src/               Reusable project code
+tests/             Automated tests
+third_party/       Documented external code only
+```
+
+## Ten-day roadmap
+
+1. Project initialization, hardware/software audit, and research launch.
+2. Literature review, repository verification, model selection, and environment setup.
+3. Candidate-model smoke tests and necessary weight acquisition.
+4. Data audit, LabelMe conversion, overlays, and quality report.
+5. Patient split, dataset pipeline, and U-Net training start.
+6. U-Net evaluation and pretrained MedSAM experiment.
+7. Few-shot/in-context segmentation experiment.
+8. MedSAM fine-tuning experiment.
+9. Unified evaluation, visualization, and failure analysis.
+10. Reproducibility check, documentation, and phase delivery.
+
+## Data privacy statement
+
+Do not commit or upload CT images, annotations, patient identifiers, split files containing identifiers, predictions containing patient information, model weights derived from private data, credentials, or access tokens. A private GitHub repository does not make patient data suitable for upload.
+
+## License and third-party acknowledgements
+
+The project license is not yet selected. Third-party repositories, weights, licenses, versions, and source commits must be recorded before integration. Their licenses remain controlling for their respective code and assets.
+
+## Status
+
+Phase 1 is in progress. See `docs/development_log.md` for verified work and open blockers.

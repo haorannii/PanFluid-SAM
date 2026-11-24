@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Sensitive and generated medical data
+data/raw/**
+data/processed/**
+data/splits/**
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/splits/.gitkeep
+
+# Model weights, embeddings, and checkpoints
+pretrained/**
+checkpoints/**
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+!pretrained/.gitkeep
+!checkpoints/.gitkeep
+
+# Patient-derived outputs
+results/predictions/**
+results/metrics/private/**
+results/figures/private/**
+!results/predictions/.gitkeep
+
+# Experiment trackers and notebooks
+wandb/
+mlruns/
+.ipynb_checkpoints/
+
+# Credentials and archives
+*.pem
+*.key
+*.pfx
+*.p12
+*.zip
+*.7z
+*.rar
+
+# Papers are local unless explicitly confirmed redistributable
+research/papers/**
+!research/papers/.gitkeep
+
+# Third-party working trees are added only after license/version review
+third_party/**
+!third_party/.gitkeep
