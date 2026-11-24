@@ -39,8 +39,19 @@
 
 ### In progress
 
+- Validate the Phase 2 preprocessing pipeline against the real dataset after its local path, exact label names, and patient/slice naming rules are supplied.
 - Install and smoke-test only the selected model-specific libraries; do not download all candidate repositories or weights.
-- Begin the portable Phase 2 data-inspection and LabelMe preprocessing implementation.
+
+## 2026-11-24 — Phase 2 preprocessing implementation
+
+### Completed
+
+- Added portable YAML configuration loading with no machine-specific paths in Python source.
+- Added read-only LabelMe dataset auditing for image/JSON pairing, labels, shapes, invalid files, empty annotations, size mismatches, duplicate-image hashes, and optional patient-ID parsing.
+- Added explicit-label rasterization for polygon, rectangle, and circle annotations, including multiple disconnected regions.
+- Added lossless PNG mask output and optional overlay generation for manual quality control.
+- Added thin command-line entry points and generic synthetic unit tests that contain no patient data and are not treated as experimental evidence.
+- Pinned direct Phase 2 dependencies (`Pillow` and `PyYAML`) for reproducibility.
 
 ### Blockers and decisions needed
 

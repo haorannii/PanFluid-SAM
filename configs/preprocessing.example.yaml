@@ -1,0 +1,18 @@
+# Copy this file and set paths for the local machine or GPU server.
+# Relative paths are resolved from the directory containing this YAML file.
+dataset:
+  input_dir: ../data/raw/labelme
+  output_dir: ../data/processed/labelme
+  recursive: true
+  image_extensions: [".bmp", ".png", ".jpg", ".jpeg", ".tif", ".tiff"]
+  patient_id_regex: null
+
+# Replace "fluid" only after confirming the exact LabelMe class name.
+# Mask values must be unique integers from 1 to 255; 0 is background.
+labels:
+  fluid: 1
+
+conversion:
+  unknown_label_policy: error
+  save_overlays: true
+  overlay_alpha: 0.45

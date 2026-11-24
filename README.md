@@ -74,13 +74,15 @@ See `docs/environment_setup.md` for the verified status.
 
 ## Usage, training, and evaluation
 
-These interfaces are **In Progress**. Commands will be documented only after the corresponding code has been executed successfully. Planned entry points include:
+Phase 2 now provides tested LabelMe audit and conversion entry points. Copy `configs/preprocessing.example.yaml` to an ignored `*.local.yaml` file, set the real input/output paths, and replace the example label mapping only after checking the exact LabelMe label names.
 
-- data audit and LabelMe conversion;
-- patient-level split generation;
-- baseline training;
-- model inference;
-- metric calculation and visualization.
+```powershell
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe scripts\audit_labelme.py --config configs\preprocessing.local.yaml --report data\processed\audit.json
+.\.venv\Scripts\python.exe scripts\convert_labelme.py --config configs\preprocessing.local.yaml --report data\processed\conversion.json
+```
+
+The equivalent Linux commands use `PYTHONPATH=src` and the environment's Python executable. Generated masks, overlays, reports, and local configurations remain excluded from Git. Patient-level split generation, training, inference, and evaluation interfaces are still in progress.
 
 Primary metrics will include Dice, IoU, precision, recall/sensitivity, and HD95 when meaningful. Results will be reported at patient and slice levels with explicit empty-mask rules.
 
@@ -126,4 +128,4 @@ The project license is not yet selected. Third-party repositories, weights, lice
 
 ## Status
 
-Phase 1 is in progress. See `docs/development_log.md` for verified work and open blockers.
+Phase 2 preprocessing code is implemented and unit-tested; real-data validation awaits the local dataset path and verified naming/label rules. See `docs/development_log.md` for verified work and open blockers.
