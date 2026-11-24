@@ -12,11 +12,30 @@ Assessment date: 2026-11-24 (Asia/Shanghai)
 | Python | System interpreter at `D:\\Python\\python.exe`, version 3.14.3 |
 | Python launcher | Present, but it reported no separately registered installed Python |
 | Conda | Not installed |
-| uv | Not installed |
+| uv | Installed: 0.13.9 |
 | pip | 25.3 for Python 3.14 |
 | PyTorch | Package is discoverable but import fails |
 
-## Blocking issue
+## Isolated project environment
+
+- Installed uv 0.13.9 as the environment manager.
+- Installed the uv-managed CPython 3.10.22 runtime.
+- Created `.venv` in the project root and verified that its standard-library `multiprocessing` module imports successfully.
+- Added `.python-version` to request Python 3.10 for project commands.
+
+Activate the environment in PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Run the reproducible environment report:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\check_environment.py
+```
+
+## System-interpreter blocking issue
 
 Importing PyTorch in the current system Python fails with:
 
@@ -28,7 +47,9 @@ This interpreter is not an acceptable project environment. Python 3.14 is also n
 
 ## Environment decision
 
-Create an isolated Python 3.10 or 3.11 environment. Select the final version after checking the chosen repositories' official requirements. Install PyTorch from its official Windows instructions and validate with a minimal CUDA tensor operation before installing model-specific dependencies.
+The core stack uses Python 3.10 because MedSAM's official setup recommends it and Segmentation Models PyTorch supports Python 3.10 or newer. Current nnU-Net releases require Python 3.11 or newer, so a later nnU-Net trial may use a separate environment rather than forcing incompatible dependencies into the core environment.
+
+PyTorch is not yet installed in `.venv`. Its GPU wheel is a substantial download and will be installed only after user confirmation. The chosen build must be validated with a minimal CUDA tensor operation before installing model-specific dependencies.
 
 No CUDA toolkit installation is assumed from the driver-reported CUDA 12.9 value. A PyTorch binary normally supplies the required CUDA runtime components; compatibility must be verified from official PyTorch documentation.
 

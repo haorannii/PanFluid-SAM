@@ -12,6 +12,8 @@
 - Completed an initial source-backed literature and official-repository screening pass.
 - Added nine verified literature records to the structured paper table and checked that all 28 columns parse consistently, IDs are unique, and required title/status fields are populated.
 - Compared U-Net, MedSAM, UniverSeg, nnU-Net, SAM, SAM 2, and SAMed against the local hardware and ten-day constraint.
+- Installed uv 0.13.9, installed CPython 3.10.22, and created a working project-local `.venv`.
+- Added an executable environment-report utility and a standard-library unit test.
 
 ### Verified findings
 
@@ -31,7 +33,7 @@
 ### In progress
 
 - Initialize the local Git repository and make the first reviewed commit.
-- Select and create a compatible isolated Python environment.
+- Install and validate an official CUDA-enabled PyTorch build after approval for the large download.
 
 ### Blockers and decisions needed
 
