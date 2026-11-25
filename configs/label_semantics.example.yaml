@@ -1,0 +1,14 @@
+# Copy to an ignored *.local.yaml file before use with private medical data.
+# This mapping is based on observed raw LabelMe strings. It remains provisional
+# until a qualified medical reviewer confirms that each alias has the same meaning.
+semantic_classes:
+  pancreas:
+    status: ProvisionalAliasMapping
+    aliases: ["胰", "胰腺"]
+  exudate:
+    status: ProvisionalAliasMapping
+    aliases: ["渗出", "渗出液", "胰腺渗出", "胰腺渗出液", "胰腺渗出物"]
+
+# Unmapped labels are reported and excluded from semantic masks, never silently
+# merged into another class.
+unmapped_label_policy: report

@@ -79,3 +79,27 @@
 - The eight annotation labels require a medical merge/exclusion decision before any binary fluid-segmentation training or metric calculation.
 - Visual overlay sampling remains required after the final target-mask rule is fixed.
 - MedSAM source/checkpoint acquisition must resume through a more stable network path; the partial source archive is local and ignored.
+
+## 2026-11-25 — Training-free few-shot core and real validation experiment
+
+### Completed
+
+- Replaced the active fine-tuning/U-Net plan with ProtoMedSAM as the P0 SAM-based one-shot method, UniverSeg as the non-SAM control, and original ProtoSAM/coarse-mask ablation as P1 controls.
+- Audited official ProtoSAM commit `64868c909668aac9ad517f7192a2712e88268e8f`, license GPL-3.0, and source archive SHA-256.
+- Confirmed the repository contains a real `ProtoMedSAM` implementation using DINOv2 ViT-L/14, ALP prototype matching, connected-component boxes, and MedSAM ViT-B.
+- Identified two experiment risks: official CCA retains only one component, and a separate analysis helper can use query ground truth to select a best mask. Formal inference will disable both behaviours.
+- Implemented explicit semantic-label policy loading, raw-label patient/image/polygon/area statistics, pairwise overlap measurement, and independent binary masks.
+- Processed all 392 paired images into private pancreas and Exudate masks plus overlays; no source file was changed.
+- Generated stable P001–P018 identifiers and a private patient classification table. Eleven review-workbook mappings are uniquely verified and seven remain Pending.
+- Kept the seed `20261124` patient split fixed and renamed the 12-patient training group to Support Pool.
+- Implemented binary metrics, patient-diverse reproducible support sampling, real UniverSeg inference, original-space evaluation, private predictions, a shot curve, and failure-case figures.
+- Ran real nested-support UniverSeg 1/3/5/10-shot validation on 50 positive slices from three validation patients. The final 10-shot slice Dice was 0.5329 and patient-level Dice was 0.4832.
+- Started resumable official DINOv2 and MedSAM checkpoint downloads without adding weights to Git.
+
+### Remaining
+
+- Medical confirmation of the provisional aliases, `气泡`, and true-negative protocol.
+- Manual resolution of seven Pending directory/workbook mappings.
+- Completion and checksum verification of DINOv2 and MedSAM weights.
+- ProtoMedSAM Windows runtime smoke test and real one-shot CT experiment.
+- Coarse-versus-refined and SAM-versus-MedSAM comparisons.

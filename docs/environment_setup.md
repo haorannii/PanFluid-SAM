@@ -59,6 +59,19 @@ MedSAM official commit `d71e8a1a99ad751840a22a7fa3ecfb4166fb1488` was verified, 
 
 No CUDA toolkit installation is assumed from the driver-reported CUDA 12.9 value. A PyTorch binary normally supplies the required CUDA runtime components; compatibility must be verified from official PyTorch documentation.
 
+## ProtoSAM compatibility decision (2026-11-25)
+
+Official ProtoSAM commit `64868c909668aac9ad517f7192a2712e88268e8f` pins PyTorch 2.0.1, torchvision 0.15.2 and Linux/CUDA 11 packages such as NCCL and triton. Installing that file wholesale into the verified Windows environment would replace the working CUDA stack.
+
+The integration therefore uses a separate `.venv-protosam` or a minimal selective dependency install. The source archive and all checkpoints stay under ignored local directories. Runtime acceptance requires:
+
+1. import with PyTorch 2.8.0+cu129;
+2. local DINOv2 ViT-L/14 checkpoint load;
+3. local MedSAM ViT-B checkpoint load;
+4. one synthetic official-path forward;
+5. one private CT one-shot smoke test;
+6. recorded peak VRAM and no query-ground-truth input.
+
 ## Validation checklist
 
 1. Print Python executable and version.

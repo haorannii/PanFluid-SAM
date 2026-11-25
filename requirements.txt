@@ -6,3 +6,4 @@
 # Do not install project packages into the system Python 3.14 interpreter.
 Pillow==12.3.0
 PyYAML==6.0.4
+numpy==2.2.6

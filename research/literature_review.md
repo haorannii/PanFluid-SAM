@@ -30,11 +30,21 @@ Source: [PubMed](https://pubmed.ncbi.nlm.nih.gov/40039000/), DOI: [10.1109/EMBC5
 
 The revised research question prioritizes methods that explicitly address limited annotation through pretrained representations, support/query conditioning, or efficient parameter updates. A model trained conventionally on a small dataset is described as low-data supervised learning, not automatically as few-shot learning.
 
+### ProtoSAM and ProtoMedSAM
+
+ProtoSAM is a 1-way 1-shot medical segmentation framework. One support image-mask pair defines the target class. A DINOv2 encoder extracts support/query feature maps; Adaptive Local Prototype Pooling builds local and global prototypes; cosine-similarity prototype matching produces a coarse mask; connected-component analysis turns that mask into points or boxes; SAM creates the refined mask. ProtoMedSAM is the paper's MedSAM variant and uses automatic boxes because MedSAM was trained with box prompts.
+
+The paper explicitly states that the default inference does not fine-tune the foundation model. An optional DINOv2 encoder fine-tuning experiment exists, but it is not required by the main one-shot method. The reported abdominal protocol uses DINOv2 large, 672 × 672 inference, and different support/query scans. The official paper's prompt extraction retains only the most confident connected component; this is a material limitation for potentially discontinuous Exudate.
+
+The official repository was verified at commit `64868c909668aac9ad517f7192a2712e88268e8f`. It contains an actual ProtoMedSAM implementation and supports `sam_h`, `sam_b`, and `medsam`. Official code and paper therefore support prioritizing ProtoMedSAM rather than building a new hybrid from scratch.
+
+Sources: [ProtoSAM paper](https://arxiv.org/abs/2407.07042), [official repository](https://github.com/levayz/ProtoSAM), [DINOv2 official repository](https://github.com/facebookresearch/dinov2).
+
 ### MedSAM
 
 MedSAM fine-tunes the SAM architecture on 1,570,263 image-mask pairs spanning 10 medical-imaging modalities. The 2024 Nature Communications paper evaluates 86 internal and 60 external tasks. It is a promptable model: a point or bounding box specifies the target. The official repository provides a ViT-B checkpoint, inference examples, and training code; it recommends Python 3.10 and PyTorch 2.0.
 
-For PanFluid-SAM, MedSAM is suitable for a semi-automatic experiment and for limited fine-tuning. A box generated from a ground-truth test mask is an oracle prompt and cannot be described as fully automatic. The original large-scale training used 20 A100 GPUs; this local project must freeze encoders or use other parameter-efficient tactics rather than reproduce that training.
+For PanFluid-SAM, MedSAM is used inside ProtoMedSAM. Its box must be generated from the DINOv2/ALP coarse prediction, not from query ground truth. A box generated from a ground-truth test mask is an oracle prompt and cannot be described as automatic segmentation. Conventional target-task MedSAM fine-tuning is outside the active phase.
 
 Sources: [paper](https://doi.org/10.1038/s41467-024-44824-z), [official repository](https://github.com/bowang-lab/MedSAM).
 
@@ -56,13 +66,13 @@ Sources: [paper](https://arxiv.org/abs/2303.13867), [official repository](https:
 
 ### SAM parameter-efficient adaptation
 
-SAMed applies LoRA to the SAM image encoder and jointly fine-tunes the prompt encoder and mask decoder for semantic medical-image segmentation. It demonstrates a clear parameter-efficient adaptation mechanism, unlike merely training a small model on few images. The official implementation targets Ubuntu 18.04, Python 3.7.11, and PyTorch 1.9.1, so direct reproduction in the current Python 3.10/PyTorch 2.8 environment is higher-risk. Its design remains evidence for the LoRA comparison, while a smaller compatible MedSAM adapter may be implemented locally.
+SAMed applies LoRA to the SAM image encoder and jointly fine-tunes the prompt encoder and mask decoder for semantic medical-image segmentation. It demonstrates a clear parameter-efficient adaptation mechanism, unlike merely training a small model on few images. The official implementation targets Ubuntu 18.04, Python 3.7.11, and PyTorch 1.9.1. It is retained as literature context but is outside the active training-free scope.
 
 Sources: [paper](https://arxiv.org/abs/2304.13785), [official repository](https://github.com/hitachinsk/SAMed).
 
 ### U-Net and nnU-Net baselines
 
-nnU-Net automatically configures preprocessing, architecture, training, and post-processing for a biomedical segmentation dataset and remains a strong reference framework. The current official repository supports 2D and 3D workflows and Windows, and now requires Python 3.11 or newer. For this ten-day project, a compact U-Net implemented through `segmentation_models.pytorch` is lower-risk as the first baseline; a 2D nnU-Net experiment is a secondary option if data conversion and training time permit.
+nnU-Net automatically configures preprocessing, architecture, training, and post-processing for a biomedical segmentation dataset and remains a strong supervised reference framework. The current official repository supports 2D and 3D workflows and Windows, and now requires Python 3.11 or newer. U-Net and nnU-Net are not scheduled for training in this phase because they do not implement the active few-shot mechanism.
 
 Sources: [nnU-Net paper](https://doi.org/10.1038/s41592-020-01008-z), [official nnU-Net repository](https://github.com/MIC-DKFZ/nnUNet), [Segmentation Models PyTorch](https://github.com/qubvel-org/segmentation_models.pytorch).
 
@@ -74,14 +84,14 @@ Source: [international consensus article](https://doi.org/10.1136/gutjnl-2012-30
 
 ## 4. Initial conclusion for PanFluid-SAM
 
-The evidence supports four complementary experiment families:
+The evidence supports four matched experiment conditions:
 
-1. Nested low-data supervised U-Net runs as a control, not the project contribution.
-2. MedSAM inference with a clearly labeled box-prompt protocol.
-3. MedSAM/SAM limited-data parameter updates, including decoder-only or LoRA-style adaptation.
-4. UniverSeg as the genuine in-context few-shot experiment using support samples from training patients only.
+1. ProtoMedSAM official one-shot as the SAM-based core method.
+2. DINOv2/ALP prototype coarse mask without SAM refinement.
+3. Original ProtoSAM as the SAM-versus-MedSAM control.
+4. UniverSeg as the non-SAM training-free support/query control.
 
-nnU-Net and CAT-Net are scientifically useful but have higher setup/training cost. They must not displace MedSAM adaptation, UniverSeg, and the fixed low-data scaling comparison during the ten-day cycle.
+U-Net, nnU-Net, CAT-Net training, LoRA and conventional MedSAM fine-tuning are not active ten-day experiments. They remain useful literature context but must not displace the official ProtoMedSAM one-shot reproduction and real coarse-versus-refined analysis.
 
 ## 5. Limitations of this search pass
 

@@ -1,59 +1,52 @@
-# PanFluid-SAM ten-day project plan
+# PanFluid-SAM 十天开发计划
 
-## Delivery constraint
+项目周期：2026-11-24 至 2026-12-03。当前为 Day 2。
 
-The active delivery cycle is ten days. Scope and final objectives are unchanged. Work is compressed through tighter daily milestones and parallel research/documentation, while privacy and experimental-validity gates remain mandatory.
+## 本阶段交付目标
 
-The primary deliverable is evidence that SAM-based few-shot learning and data-efficient adaptation can reduce dependence on expert annotations. A conventional U-Net result alone is not a sufficient project outcome.
+核心交付是 training-free SAM-based few-shot segmentation 的真实证据：官方 ProtoMedSAM one-shot、UniverSeg support/query 对照、prototype coarse mask 与 SAM/MedSAM refinement 对比，以及患者级评价。
 
-## Compute allocation
+常规 MedSAM fine-tuning、LoRA、PEFT、全参数微调、U-Net 和 nnU-Net 训练不属于本阶段。已有历史内容保留。
 
-- **Environment A:** local Windows development on RTX 5060 Laptop GPU (8 GB). Owns preprocessing, smoke tests, debugging, small runs, inference, metrics, and visualization.
-- **Environment B:** professor-provided GPU resources, specifications currently unknown. May own high-resolution or fuller fine-tuning, repeated seeds, patient-level cross-validation, complex training, and hyperparameter optimization after access and medical-data governance are verified.
-- Scientific candidates are not rejected solely because they exceed local training VRAM. Every such candidate must still have a locally testable code path and a documented Environment B plan.
+## 双环境分工
 
-## Portability requirements
+- Environment A：本地 Windows、RTX 5060 Laptop 8 GB。负责全部数据处理、真实 few-shot inference、smoke test、调试、指标和可视化。
+- Environment B：教授资源，具体 GPU、系统、调度器、存储和访问方式均为 `Unknown`。只在隐私与伦理要求确认后用于高分辨率推理、重复种子或患者级交叉验证。
 
-- Use `pathlib`; do not hardcode Windows absolute paths in Python source.
-- Store paths and experiment parameters in YAML templates or command-line arguments.
-- Support Windows and Linux path semantics.
-- Allow explicit CPU/GPU device selection, flexible batch size, mixed precision, checkpoint saving, and resume.
-- Record exact dependencies and environment-specific launch commands.
-- Keep patient data outside Git and outside the source checkout where practical.
+## 每日计划
 
-## Daily plan
+| Day | 日期 | 主要交付 | 当前状态 |
+| ---: | --- | --- | --- |
+| 1 | 11-24 | 仓库、环境、数据审计、患者级初版 split、UniverSeg 软件 smoke test | 完成 |
+| 2 | 11-25 | 正式语义 mask、匿名患者表、真实 UniverSeg 验证实验、ProtoSAM/权重部署 | 大部分完成；权重下载中 |
+| 3 | 11-26 | ProtoSAM 独立兼容环境、官方 one-shot smoke test | 待开始 |
+| 4 | 11-27 | ProtoMedSAM 真实 CT one-shot 适配；合法自动 prompt | 待开始 |
+| 5 | 11-28 | Coarse mask vs MedSAM refined mask；多连通病灶检查 | 待开始 |
+| 6 | 11-29 | 原始 ProtoSAM（SAM）对照；SAM vs MedSAM | 待开始 |
+| 7 | 11-30 | 视官方 one-shot 稳定性决定是否做 3/5-shot 自定义扩展 | 待开始 |
+| 8 | 12-01 | 多随机种子/失败案例/患者级分布，优先补核心缺口 | 待开始 |
+| 9 | 12-02 | 锁定协议后运行一次独立 Test Query 评价 | 待开始 |
+| 10 | 12-03 | 全流程复现、论文图表、文档和交付检查 | 待开始 |
 
-| Day | Main deliverables | Exit criteria |
-| --- | --- | --- |
-| 1 | Repository, hardware/software audit, safety rules, research launch | Local repository exists; reports record verified state; literature queries started |
-| 2 | Literature synthesis, candidate repository verification, model shortlist, isolated environment | Evidence-backed shortlist and compatible Python/PyTorch environment |
-| 3 | Official UniverSeg and MedSAM compatibility tests and weight plan | UniverSeg pretrained inference succeeds; MedSAM code/checkpoint state and blockers are measured |
-| 4 | Real-data audit, LabelMe conversion, overlays, and patient mapping | Counts, labels, shapes, pairing errors, source immutability, and sample outputs verified |
-| 5 | Frozen patient-level split, dataset pipeline, and low-data U-Net baseline | Leakage-safe 1/3/5/10/all subsets and an end-to-end baseline step succeed |
-| 6 | Pretrained MedSAM experiment and initial SAM parameter update | Prompt protocol is fixed; at least one limited-data update run completes |
-| 7 | UniverSeg support/query experiment | Image-shot and patient-shot definitions are explicit; support never uses test patients |
-| 8 | MedSAM fine-tuning and parameter-efficient comparison | Decoder-only/full/LoRA choice is justified and compared under matched prompts |
-| 9 | Unified evaluation, plots, and failure analysis | Comparable protocol, metrics, visualizations, and failure cases |
-| 10 | Reproduction check, documentation, and delivery | Clean instructions, tracked artifacts, final report, and remaining-work list |
+## 固定实验协议
 
-## Non-negotiable gates
+- Split seed：`20261124`，12 Support Pool / 3 Validation Query / 3 Test Query。
+- UniverSeg shot：一个 support image-mask pair，同时报告独立 support patient 数。
+- ProtoSAM 官方实验：1-way 1-shot；support 与 query 来自不同患者。
+- Multi-shot ProtoSAM 如开展，必须标为项目适配，不得写成官方论文已验证能力。
+- Support 仅来自 Support Pool。Query mask 仅用于独立评价。
+- 验证阶段不触碰 Test Query；测试协议锁定后只运行一次正式测试。
+- 非目标切片在医生确认完整标注协议前为 `Unknown`，不纳入阴性评价。
 
-- No patient data in Git or external services.
-- Patient-level split only.
-- No test-set tuning or support selection.
-- No fabricated results or unverified citations.
-- No long training before an end-to-end smoke test.
-- Prompt source and automation level must be stated for every SAM experiment.
-- No transfer of medical data to Environment B until governance and access controls are confirmed.
+## 不可妥协的门槛
 
-## Priority under schedule pressure
+- 患者级隔离与零泄漏。
+- 不使用 query/test ground truth 生成 SAM prompt 或选择最佳 mask。
+- 先 smoke test，再运行完整验证。
+- 所有结果来自真实运行；原始标注不修改。
+- 医学数据、患者映射、权重和私有输出不进入 Git。
+- ProtoSAM 默认 CCA 会只保留一个连通域；渗出任务必须报告是否关闭 CCA 以及对多灶区域的影响。
 
-The minimum defensible phase delivery is one low-data supervised baseline, one pretrained MedSAM inference experiment, one SAM/MedSAM parameter-update experiment, one genuine support/query or in-context experiment, and a scaling comparison on a leakage-safe fixed test set. Additional model breadth must not displace these core results.
+## 时间不足时的裁剪顺序
 
-## Fixed comparison framework
-
-- Initial private split: 12 training patients, 3 validation patients, and 3 test patients, seed `20261124`.
-- Nested training groups: 1, 3, 5, 10, and all 12 available training patients.
-- Validation and test groups remain fixed across the scaling study.
-- The split is structurally valid but becomes the final frozen experimental split only after target-label semantics and mask policy are confirmed.
-- Repeated seeds are optional on the local machine and prioritized for professor-provided compute after governance approval.
+先减少 ProtoSAM multi-shot、自定义候选模型、重复随机种子和非核心可视化。不得牺牲 ProtoMedSAM one-shot、UniverSeg 真实对照、coarse/refined ablation 和患者级评价。

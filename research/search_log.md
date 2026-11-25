@@ -37,3 +37,11 @@ Search date: 2026-11-24 (Asia/Shanghai)
 - Some publisher pages and supplements may require institutional access.
 - The search did not yet exhaust IEEE Xplore, ScienceDirect, Springer, or Google Scholar citation chains.
 - Repository facts are time-sensitive and must be rechecked before integration or download.
+
+## 2026-11-25 targeted verification
+
+- Verified ProtoSAM arXiv HTML and the official repository rather than relying on secondary summaries.
+- Confirmed official one-shot definition, DINOv2 large backbone, 672 × 672 inference, optional rather than required encoder fine-tuning, ProtoMedSAM results, and the single-connected-component prompt policy.
+- Verified Meta DINOv2 ViT-L/14 official checkpoint endpoint and content length.
+- Verified MedSAM Zenodo record DOI, filename, byte size, MD5, license metadata, and official repository relation.
+- Fixed ProtoSAM source at commit `64868c909668aac9ad517f7192a2712e88268e8f`.

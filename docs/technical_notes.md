@@ -43,8 +43,57 @@ Before training, the supervisor/annotator must confirm which of the eight labels
 
 ## Patient-level low-data split
 
-The initial private split uses seed `20261124`: 12 training, 3 validation, and 3 test patients. Training subsets contain 1, 3, 5, 10, and all 12 training patients. They are nested, validation/test patients are fixed, and pairwise patient overlap is zero. The private JSON manifest remains under `data/splits/` and is excluded from Git. This split becomes the frozen experimental split only after target-label semantics are confirmed.
+The private split uses seed `20261124`: 12 Support Pool, 3 Validation Query, and 3 Test Query patients. Historical nested 1/3/5/10/all patient subsets remain in the private manifest, but current training-free experiments sample nested image-mask pairs from the Support Pool. Validation/test patients are fixed and pairwise patient overlap is zero.
 
 ## UniverSeg compatibility note
 
-UniverSeg conditions a query image on labeled support image/mask pairs at inference and does not update task-specific parameters. The official implementation requires single-channel 128 × 128 inputs normalized to [0, 1]. The local pretrained smoke test used random tensors, two support images, and the RTX 5060 GPU. It verified code, weights, tensor shapes, finite output, and memory only; it is not a medical performance experiment. Resizing 512 × 512 images to 128 × 128 may erase small or thin fluid regions, so predictions must be restored with nearest-neighbor mask interpolation and evaluated at original resolution.
+UniverSeg conditions a query image on labeled support image/mask pairs at inference and does not update task-specific parameters. The official implementation requires single-channel 128 × 128 inputs normalized to [0, 1]. Resizing 512 × 512 images to 128 × 128 may erase small or thin fluid regions. Support ground-truth masks use nearest-neighbour resize. Query probabilities are restored with bilinear interpolation and thresholded at original resolution; an already binary mask would instead use nearest-neighbour interpolation.
+
+## Few-shot 核心概念与本项目实现
+
+### Few-shot Learning 与 One-shot
+
+Few-shot Learning 用少量带标签 support examples 定义或适配新任务。One-shot 是 `K=1` 的特例。ProtoSAM 论文研究 `1-way 1-shot`：一次只分割一个前景类别，support set 只有一个 image-mask pair。UniverSeg 的 shot 也按 image-mask pair 计数，同时必须报告这些图像来自多少位独立患者。
+
+### Support Set 与 Query Set
+
+Support Set 是模型允许读取图像与 mask 的参考集合。Query Set 是需要预测的图像集合；query ground truth 只能在预测完成后评价。当前 Support Pool 有 12 位患者，Validation Query 和 Test Query 各 3 位患者。任何 query/test mask 都不能生成 SAM box、point 或选择最佳输出。
+
+### Feature Extraction、Feature Map 与 Feature Vector
+
+Feature Extraction 将原始像素映射到更有语义的表示。Feature Map 保留空间位置，通常形状为 `C × H × W`；每个位置的 `C` 维值是一个 feature vector。ProtoSAM 用预训练 DINOv2 ViT-L/14 对 support 和 query 提取 feature maps。
+
+### Prototype Learning 与 Masked Feature Pooling
+
+Prototype 是某个类别的代表性 feature vector。Masked Feature Pooling 只聚合 support mask 指定区域内的特征：前景 mask 产生前景 prototype，背景区域产生背景 prototype。Query 每个位置与这些 prototypes 比较，即可产生类别相似度图，而不需要在当前数据上重新训练分类头。
+
+### Adaptive Local Prototype Pooling
+
+单一 global prototype 会把形状复杂、纹理不均匀的目标压缩成一个平均向量。ALP 在 support feature map 的局部窗口内提取多个 local prototypes，并保留 global prototype。官方 ProtoSAM 的 `gridconv+` 前景模式同时使用 local 与 global prototypes。
+
+### Cosine Similarity 与 Prototype Matching
+
+Cosine similarity 比较两个向量的方向：`cos(a,b) = (a · b) / (||a|| ||b||)`。ProtoSAM 将 support prototypes 与 query feature map 的每个位置比较，并按论文设置将相似度乘以 20，再通过 prototype aggregation 和 foreground/background softmax 得到 coarse probability map。
+
+### Automatic Prompt Generation 与 SAM Refinement
+
+Automatic Prompt Generation 从 coarse prediction 产生 box 或 point，不读取 query truth。ProtoMedSAM 对 coarse connected components 生成 bounding boxes；这些 boxes 输入 MedSAM prompt encoder 和 mask decoder得到 refined mask。实验必须同时保存 coarse mask、prompt 和 refined mask，才能判断 refinement 是否真实改善结果。
+
+官方 CCA 只保留一个最可信 component。该策略适合单个器官，但可能删除离散 Exudate。项目首个多灶适配将关闭 CCA、保留多个 components，并把官方单 component 策略作为消融。
+
+### Training-free Few-shot Segmentation
+
+Training-free 表示目标任务推理时没有参数更新。DINOv2、MedSAM 和 UniverSeg 都使用预训练参数；support examples 通过 prototype matching 或网络条件输入改变当前预测，但不执行 optimizer step。它不能被称为 fine-tuning。
+
+### UniverSeg CrossBlock
+
+UniverSeg 的 CrossBlock 同时处理 query feature 和 support image-mask features，让 query 与整个 support set 在网络多层交互。它不显式生成 SAM prompt，也不在目标任务上训练。当前真实实验固定 128 × 128 输入，并在原始分辨率计算指标。
+
+### Dice 与 IoU
+
+设 TP、FP、FN 为像素计数：
+
+- `Dice = 2TP / (2TP + FP + FN)`
+- `IoU = TP / (TP + FP + FN)`
+
+Dice 对重叠更宽松，IoU 更严格。项目同时报告 slice mean 和先按患者平均后的 patient mean，避免切片更多的患者支配总体结果。

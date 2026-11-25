@@ -1,0 +1,13 @@
+# Reference configuration. Private paths are supplied by CLI or an ignored local copy.
+model: UniverSeg-v1
+checkpoint: ../pretrained/universeg_v1_nf64_ss64_STA.pt
+task: exudate
+task_status: ProvisionalAliasMapping
+shots: [1, 3, 5, 10]
+shot_definition: one support image-mask pair
+support_sampling: one seeded patient-diverse round-robin order; each K-shot set is its K-item prefix
+seed: 20261125
+input_size: 128
+threshold: 0.5
+device: cuda:0
+evaluation_population: positive validation slices only

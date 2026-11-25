@@ -9,8 +9,9 @@ These rules apply to all work in this repository.
 - Read `AGENTS.md`, `README.md`, and `docs/development_log.md` before starting a new development phase.
 - Explain completed work, why it was needed, observed results, and the next step at each major checkpoint.
 - The active delivery cycle is **10 days**, not 15 days. Project content and objectives are unchanged.
-- The permanent core research question is: **How can SAM-based few-shot learning and data-efficient fine-tuning alleviate the shortage of annotated medical images for peripancreatic fluid segmentation?**
-- Few-shot learning and small-data adaptation of pretrained SAM/MedSAM are the research core. U-Net is a necessary supervised baseline, not the main contribution.
+- The permanent core research question is: **How can training-free SAM-based few-shot segmentation alleviate the shortage of annotated medical images for peripancreatic exudate segmentation?**
+- ProtoMedSAM is the P0 core model: the official ProtoSAM one-shot framework uses DINOv2 prototype matching to generate automatic prompts for pretrained MedSAM. UniverSeg is the non-SAM few-shot control; original ProtoSAM is the SAM-versus-MedSAM control.
+- Conventional MedSAM fine-tuning, LoRA, PEFT, full-parameter fine-tuning, U-Net training, and nnU-Net training are outside the active ten-day scope. Preserve their existing code, notes, and Git history without presenting them as current work.
 
 ## Evidence and research integrity
 
@@ -64,16 +65,16 @@ These rules apply to all work in this repository.
 - Environment A is the local development machine: Intel Core i9-14900HX, NVIDIA RTX 5060 Laptop GPU with 8 GB VRAM, 15.73 GB RAM, Python 3.10.22, PyTorch 2.8.0+cu129, and verified CUDA support.
 - Use Environment A for code development, preprocessing, LabelMe conversion, inference, smoke tests, debugging, small-scale training, evaluation, and visualization.
 - Environment B is professor-provided GPU infrastructure. Its GPU model, VRAM, operating system, scheduler, storage, and access method are `Unknown` until verified; never invent or assume them.
-- Do not reject a scientifically valuable model solely because Environment A has 8 GB VRAM. Evaluate whether higher-resolution training, fuller SAM/MedSAM fine-tuning, repeated seeds, cross-validation, or hyperparameter search can move to Environment B.
+- Do not reject a scientifically valuable few-shot model solely because Environment A has 8 GB VRAM. Evaluate whether higher-resolution inference, repeated seeds, or cross-validation can move to Environment B.
 - Any use of Environment B for medical data requires explicit confirmation that school, data-provider, privacy, ethics, access-control, and storage requirements are satisfied.
 - Record separate environment manifests and exact commands for local and professor-provided compute.
 
 ## Model research priority
 
-- **P0 core:** Few-shot medical image segmentation, SAM-based few-shot learning, MedSAM few-shot fine-tuning, UniverSeg, parameter-efficient fine-tuning, and transfer learning.
-- **P1 controls:** U-Net, pretrained MedSAM without task fine-tuning, task-fine-tuned MedSAM, and MedSAM/SAM LoRA or another parameter-efficient adaptation.
-- **P2 exploration:** SAMed, LiteMedSAM, MedSAM2, SSL-ALPNet, automatic prompt generation, and newer candidates only when official code, weights, license, and reproducibility are verified.
-- Under schedule pressure, reduce model breadth and repeated combinations before sacrificing a SAM parameter-update experiment, a genuine few-shot/in-context experiment, and low-data scaling comparisons.
+- **P0 core:** Official ProtoMedSAM one-shot inference and UniverSeg training-free support/query inference.
+- **P1 controls:** Original ProtoSAM with SAM, prototype coarse mask without SAM refinement, and matched coarse-versus-refined comparison.
+- **P2 exploration:** Multi-shot ProtoSAM adaptation or another genuinely few-shot SAM method only after official one-shot reproduction and only when official code, weights, license, and reproducibility are verified.
+- Under schedule pressure, reduce model breadth and repeated seeds before sacrificing official ProtoMedSAM one-shot inference, UniverSeg support/query experiments, and the coarse-versus-SAM-refined ablation.
 
 ## Git safety
 

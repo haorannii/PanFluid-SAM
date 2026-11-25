@@ -1,0 +1,35 @@
+experiment:
+  name: protomed_sam_exudate_one_shot
+  seed: 20261125
+  task: exudate
+  task_status: ProvisionalAliasMapping
+  way: 1
+  shots: 1
+  shot_definition: one support image-mask pair
+
+official_source:
+  repository: https://github.com/levayz/ProtoSAM
+  commit: 64868c909668aac9ad517f7192a2712e88268e8f
+  license: GPL-3.0
+
+model:
+  coarse_encoder: dinov2_vitl14
+  alp_input_size: 672
+  prototype_grid_size: 8
+  refinement: medsam_vit_b
+  medsam_input_size: 1024
+  task_specific_parameter_update: false
+  coarse_prediction_only: false
+
+prompt:
+  type: automatic_bounding_boxes
+  source: coarse prototype prediction connected components
+  uses_query_ground_truth: false
+  keep_all_connected_components: true
+  official_single_component_cca_ablation: true
+
+evaluation:
+  split: validation_query
+  positive_slices_only_until_negative_status_confirmed: true
+  metrics: [dice, iou, precision, recall]
+  report_patient_level: true
