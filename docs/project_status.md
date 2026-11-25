@@ -12,7 +12,7 @@ How can training-free SAM-based few-shot segmentation alleviate the shortage of 
 
 | 工作项 | 状态 | 证据边界 |
 | --- | --- | --- |
-| 独立私有 GitHub 仓库 | 完成 | `haorannii/PanFluid-SAM`，Private，main，非 Fork |
+| 独立私有 GitHub 仓库 | 完成并同步 | `haorannii/PanFluid-SAM`，Private，main，非 Fork；远端已接收 `a2050f2` |
 | Python/PyTorch/CUDA | 完成 | Python 3.10.22，PyTorch 2.8.0+cu129，RTX 5060 CUDA 可用 |
 | 正式数据集处理 | 完成（语义暂定） | 392 配对；独立 pancreas/Exudate masks；原始文件零修改 |
 | 标签统计 | 完成 | 8 个 label、1,237 polygons；患者/图像/面积/重叠均已统计 |

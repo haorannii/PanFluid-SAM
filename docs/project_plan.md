@@ -18,7 +18,7 @@
 | Day | 日期 | 主要交付 | 当前状态 |
 | ---: | --- | --- | --- |
 | 1 | 11-24 | 仓库、环境、数据审计、患者级初版 split、UniverSeg 软件 smoke test | 完成 |
-| 2 | 11-25 | 正式语义 mask、匿名患者表、真实 UniverSeg 验证实验、ProtoSAM/权重部署 | 大部分完成；权重下载中 |
+| 2 | 11-25 | 正式语义 mask、匿名患者表、真实 UniverSeg 验证实验、ProtoSAM/权重部署 | 大部分完成；代码已同步，权重未完整 |
 | 3 | 11-26 | ProtoSAM 独立兼容环境、官方 one-shot smoke test | 待开始 |
 | 4 | 11-27 | ProtoMedSAM 真实 CT one-shot 适配；合法自动 prompt | 待开始 |
 | 5 | 11-28 | Coarse mask vs MedSAM refined mask；多连通病灶检查 | 待开始 |

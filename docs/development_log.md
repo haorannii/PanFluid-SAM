@@ -104,3 +104,11 @@
 - Completion and checksum verification of DINOv2 and MedSAM weights.
 - ProtoMedSAM Windows runtime smoke test and real one-shot CT experiment.
 - Coarse-versus-refined and SAM-versus-MedSAM comparisons.
+
+## 2026-11-25 — GitHub synchronization recovery
+
+- Retried the exact permitted remote `https://github.com/haorannii/PanFluid-SAM.git` after earlier HTTPS timeouts and connection resets.
+- Push succeeded: `c129318..a2050f2 main -> main`.
+- Verified `refs/heads/main` by read-only remote query as `a2050f29e59efe182be951a78f29f7225448ddef`.
+- Verified local `HEAD`, local `origin/main`, and remote `main` were identical after the push.
+- Conclusion: the earlier failures were transient GitHub HTTPS connectivity failures. The stored fine-grained credential, repository write permission, remote URL, and branch configuration all worked without modification.

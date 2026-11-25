@@ -97,3 +97,7 @@ UniverSeg 的 CrossBlock 同时处理 query feature 和 support image-mask featu
 - `IoU = TP / (TP + FP + FN)`
 
 Dice 对重叠更宽松，IoU 更严格。项目同时报告 slice mean 和先按患者平均后的 patient mean，避免切片更多的患者支配总体结果。
+
+## GitHub HTTPS failure diagnosis
+
+Earlier pushes reached neither an authentication rejection nor a repository permission rejection: one connection returned no data and another was reset. A later retry used the unchanged HTTPS remote and unchanged fine-grained credential and successfully pushed the same commits. A read-only `ls-remote` query then returned the exact local `HEAD`. This evidence supports a transient network-path failure rather than an invalid token, wrong owner, wrong remote, or insufficient Contents permission.
