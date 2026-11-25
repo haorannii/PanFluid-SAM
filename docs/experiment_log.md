@@ -1,6 +1,6 @@
 # Experiment log
 
-No medical accuracy experiment has been run yet. The entries below are software compatibility smoke tests and must not be cited as segmentation performance.
+The 2026-11-25 UniverSeg entry is a real validation experiment. Earlier entries are software compatibility smoke tests and must not be cited as segmentation performance.
 
 Every experiment entry must record the date, code commit, configuration, dataset split identifier, seed, patient counts, prompt/support protocol, environment, hardware, runtime, peak GPU memory, metrics, output paths, and observed failures.
 
@@ -37,7 +37,7 @@ Every experiment entry must record the date, code commit, configuration, dataset
 
 ## 2026-11-25 — UniverSeg real Exudate validation
 
-- Code state: working tree for the current task; commit recorded in the session report after commit.
+- Project code commit: `fd09815`.
 - Model: official UniverSeg v1, commit `833a0c34c65e38d675e21bd48ddec6797cc03259`.
 - Checkpoint SHA-256: `62C98C48C08BC05F84ED19187844D5EB7E6B7A48D2F690F2033FD8DE04543884`.
 - Task: Exudate under `ProvisionalAliasMapping`.

@@ -21,8 +21,8 @@ How can training-free SAM-based few-shot segmentation alleviate the shortage of 
 | 患者级划分 | 完成并保持固定 | seed 20261124；12 support / 3 validation / 3 test；零交叉 |
 | UniverSeg 真实验证实验 | 完成 | 1/3/5/10-shot；50 张 Exudate 阳性验证切片；未用测试集 |
 | ProtoSAM 官方源码 | 完成审计 | commit `64868c9...`；GPL-3.0；官方确有 ProtoMedSAM |
-| DINOv2 ViT-L/14 权重 | 下载中 | Meta 官方端点；1,217,586,395 bytes；可断点续传 |
-| MedSAM ViT-B 权重 | 下载受阻 | Zenodo 官方记录；375,049,145 bytes；连接多次中断 |
+| DINOv2 ViT-L/14 权重 | 部分下载 | 1,066,061,824 / 1,217,586,395 bytes（87.6%）；不是可加载 checkpoint |
+| MedSAM ViT-B 权重 | 部分下载 | 56,350,988 / 375,049,145 bytes（15.0%）；不是可加载 checkpoint |
 | ProtoMedSAM 真实推理 | 未完成 | 等待两个官方 checkpoint 完整下载与校验 |
 
 ## 数据集摘要

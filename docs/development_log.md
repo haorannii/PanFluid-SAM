@@ -94,7 +94,8 @@
 - Kept the seed `20261124` patient split fixed and renamed the 12-patient training group to Support Pool.
 - Implemented binary metrics, patient-diverse reproducible support sampling, real UniverSeg inference, original-space evaluation, private predictions, a shot curve, and failure-case figures.
 - Ran real nested-support UniverSeg 1/3/5/10-shot validation on 50 positive slices from three validation patients. The final 10-shot slice Dice was 0.5329 and patient-level Dice was 0.4832.
-- Started resumable official DINOv2 and MedSAM checkpoint downloads without adding weights to Git.
+- Retained resumable ignored partial files for official DINOv2 (87.6%) and MedSAM (15.0%) checkpoints. Neither partial file is treated as a usable checkpoint.
+- Created local commit `fd09815` after an explicit staged-file and credential-pattern audit; GitHub push remained pending because `github.com:443` first returned no data and then reset the connection during protected retries.
 
 ### Remaining
 
