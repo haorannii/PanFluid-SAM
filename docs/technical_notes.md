@@ -101,3 +101,50 @@ Dice 对重叠更宽松，IoU 更严格。项目同时报告 slice mean 和先�
 ## GitHub HTTPS failure diagnosis
 
 Earlier pushes reached neither an authentication rejection nor a repository permission rejection: one connection returned no data and another was reset. A later retry used the unchanged HTTPS remote and unchanged fine-grained credential and successfully pushed the same commits. A read-only `ls-remote` query then returned the exact local `HEAD`. This evidence supports a transient network-path failure rather than an invalid token, wrong owner, wrong remote, or insufficient Contents permission.
+
+## Session 004：实际 ProtoMedSAM 数据流与代码
+
+### 1. Support Set 如何进入模型
+
+`sample_support_records()` 只从 Support Pool 的 Exudate-positive records 采样，并按患者轮转形成固定、可重复的顺序。one-shot 取该顺序的第一个 image-mask pair。support mask 经 nearest-neighbour resize 到 DINOv2 的 48 × 48 patch grid；query mask 完全不进入模型，只在预测结束后传给指标函数。
+
+### 2. DINOv2 如何提取特征
+
+`extract_dinov2_features()` 将 RGB 图像缩放到 672 × 672，使用 ImageNet mean/std 标准化，然后读取 ViT-L/14 的 `x_norm_patchtokens`。672/14=48，因此每张图得到 `1024 × 48 × 48` feature map。support 和 query 使用同一个冻结 encoder，没有反向传播。
+
+### 3. Prototype 如何生成
+
+`adaptive_local_prototype_matching()` 将 support mask 对齐到 48 × 48 feature grid。前景采用官方 `gridconv+`：8 × 8 局部网格中，当局部前景覆盖率超过 0.95 时进行 masked average pooling，同时增加一个全局前景 prototype；背景采用局部 prototypes。每个 prototype 是 1024 维向量。
+
+### 4. 相似度如何计算
+
+每个 query feature vector 与全部前景/背景 prototypes 做 cosine similarity。实现将相似度乘以 20，并按 prototype-to-query 匹配强度聚合，再对前景和背景 logits 做 softmax。输出是 48 × 48 coarse foreground probability，恢复到原始 512 × 512 后以固定阈值 0.5 二值化。
+
+### 5. 自动 Bounding Box 如何产生
+
+`connected_components()` 在 coarse mask 上做 8-connected component analysis。`select_connected_components()` 支持两种预先声明的策略：
+
+- `all`：保留全部非空 components，逐个生成 `[x_min, y_min, x_max, y_max]`。
+- `official_confidence_cca`：按 component 内 coarse probability mass 选择一个最可信 component，复现官方单 component 假设。
+
+两种策略都只读取 coarse prediction/probability，不读取 query ground truth。空 coarse prediction 会得到空 box 列表并返回空 refined mask。
+
+### 6. MedSAM 如何完成最终分割
+
+`refine_with_medsam()` 将 query RGB 缩放到 1024 × 1024，经过 MedSAM image encoder；每个自动 box 单独缩放到 1024 坐标并送入 prompt encoder 和 mask decoder。多个 box 的概率以像素最大值合并，再恢复到 512 × 512 并固定阈值化。逐 box 推理绕开了官方多 box tensor shape 的隐含限制。
+
+### 7. 主要文件职责
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/panfluid_sam/fewshot/protomed_sam.py` | 权重加载、预处理、DINO 特征、ALP prototype matching、CCA/boxes、MedSAM refinement、完整验证与私有输出 |
+| `src/panfluid_sam/fewshot/universeg.py` | UniverSeg support/query 采样、预处理、推理和评价 |
+| `src/panfluid_sam/fewshot/metrics.py` | Dice、IoU、precision、recall 与 empty-mask 规则 |
+| `scripts/run_protomed_sam_one_shot.py` | 真正 one-shot 验证的薄 CLI 入口 |
+| `scripts/smoke_test_protomed_sam.py` | synthetic GPU import/load/forward 检查，不产生医学结论 |
+| `scripts/create_protomed_sam_figures.py` | 读取私有预测并生成本地失败案例图，结果不进入 Git |
+| `tests/test_protomed_sam.py` | components、官方 confidence CCA、prototype shape 与 finite output 的 synthetic tests |
+
+### 8. 当前真实结论边界
+
+在固定 one-shot 验证中，MedSAM refinement 提高了总体均值，但并非逐切片稳定：官方 CCA 有 26 张改善、21 张变差、3 张不变。推测性原因包括单个 support 与 query 外观差异、自然图像 DINO 特征的域偏移、目标小且多灶、BMP 强度不具备已验证的 HU 语义，以及 coarse localization 错误。以上是与失败图一致的工程假设，不是已证明的因果结论。

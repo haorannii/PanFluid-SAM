@@ -59,3 +59,38 @@ Every experiment entry must record the date, code commit, configuration, dataset
 - 10-shot patient Dice across three patients: minimum 0.1844, mean 0.4832, maximum 0.6408.
 - Empty-mask rule is implemented and tested; this positive-only run did not include empty ground truth.
 - Limitations: one seed, three validation patients, provisional semantics, positive slices only, 128 × 128 information loss risk.
+- Canonical output is the later `nested` run in which 1/3/5/10-shot sets are strict prefixes of one fixed support order. An earlier local output resampled each K independently and is retained only as historical private output; it is not the formal result reported in project documents.
+
+## 2026-11-28 — ProtoMedSAM software and GPU smoke tests
+
+- Type: software compatibility smoke tests, not medical performance evidence.
+- DINOv2 source revision: `7764ea0`; model: ViT-L/14; input: synthetic 672 × 672 RGB.
+- DINO result: finite feature map `1 × 1024 × 48 × 48`, finite coarse logits `1 × 2 × 48 × 48`; runtime 1.2890 s; peak allocated GPU memory 1,285.1 MiB.
+- Prototype configuration: ALP `gridconv+`, 8 × 8 grid, 5 foreground and 48 background prototypes in the synthetic run.
+- MedSAM source implementation: vendored Segment Anything implementation from ProtoSAM commit `64868c9...`; checkpoint `medsam_vit_b.pth`.
+- MedSAM result: finite 512 × 512 prediction; runtime 0.5607 s; peak allocated GPU memory 2,776.7 MiB.
+- A separate one-query real-data smoke test completed end to end; its zero Dice is a pipeline check and is not the validation result.
+
+## 2026-11-28 — ProtoMedSAM real one-shot validation
+
+- Type: real medical validation experiment; not a final test-set experiment.
+- Task: Exudate under `ProvisionalAliasMapping`.
+- Split seed: `20261124`; 12 support patients, 3 validation patients, 3 untouched test patients.
+- Experiment seed: `20261125`; shot definition: one support image-mask pair from one support patient.
+- Query set: 50 target-positive slices from three fixed validation patients.
+- Leakage control: support selection did not read validation/test masks; query masks were used only after prediction; no query-ground-truth prompt or best-mask selection was used.
+- Input path: support image + mask and query image → DINOv2 features → ALP prototypes → cosine matching → coarse mask → connected-component box → MedSAM refined mask.
+- Training: none; no optimizer or task-specific parameter update.
+
+| Component policy | Stage | Slice Dice | Patient Dice | IoU | Precision | Recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| All components | Coarse | 0.3477 | 0.3199 | 0.2309 | 0.3415 | 0.4245 |
+| All components | MedSAM refined | 0.3852 | 0.3531 | 0.2640 | 0.3842 | 0.4658 |
+| Official confidence CCA | Coarse | 0.3680 | 0.3429 | 0.2495 | 0.3925 | 0.4027 |
+| Official confidence CCA | MedSAM refined | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 |
+
+- All-component run: mean 16.44 and maximum 28 automatic boxes per slice; zero empty coarse predictions; DINO/MedSAM peak memory 1,297.3/2,791.4 MiB.
+- Official CCA run: exactly one selected component per slice; zero empty predictions; DINO/MedSAM total runtimes 16.09/12.81 s for 50 slices.
+- Official CCA refinement changed Dice by +0.0407 on average: 26 improved, 21 degraded, and 3 tied.
+- Failure boundary: the lowest-performing patient remained poor after refinement; private visual review showed coarse false positives on non-target soft tissue and missed/small target regions. MedSAM cannot recover a target that upstream prototype matching failed to localize.
+- Final test set: not accessed and not run.

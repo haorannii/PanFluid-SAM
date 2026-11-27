@@ -1,6 +1,6 @@
 # ProtoSAM / ProtoMedSAM 官方实现验证报告
 
-日期：2026-11-25
+日期：2026-11-28
 
 ## 来源身份
 
@@ -49,22 +49,28 @@
 - 官方来源：Meta DINOv2。
 - URL：<https://dl.fbaipublicfiles.com/dinov2/dinov2_vitl14/dinov2_vitl14_pretrain.pth>
 - 文件大小：1,217,586,395 bytes。
-- 当前状态：断点下载中；未完整前不计算 SHA-256、不加载。
+- 固定源码 revision：`7764ea0`。
+- SHA-256：`d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428`。
+- 当前状态：完整、校验完成、已在 GPU 成功加载。
 
 ### MedSAM ViT-B
 
-- 官方记录：<https://zenodo.org/records/10689643>
-- DOI：<https://doi.org/10.5281/zenodo.10689643>
+- 官方项目：<https://github.com/bowang-lab/MedSAM>
 - 文件名：`medsam_vit_b.pth`
 - 文件大小：375,049,145 bytes。
-- Zenodo MD5：`3bb6db55bd0c9ca30b61248bca72f8d6`
-- License：CC BY 4.0（Zenodo record metadata）。
-- 当前状态：下载多次发生 `curl (18)` 连接中断，正在从临时部分文件续传；不得视为有效 checkpoint。
+- 官方 MD5：`3bb6db55bd0c9ca30b61248bca72f8d6`；本地完全匹配。
+- SHA-256：`34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74`。
+- 当前状态：完整、校验完成、已在 GPU 成功加载。
+
+MedSAM 独立源码归档仍因网络慢而不完整，但不阻塞当前实验：固定 ProtoSAM 源码已包含其实际调用的 Segment Anything 实现。需要完整独立 MedSAM 源码时，使用 <https://github.com/bowang-lab/MedSAM/archive/d71e8a1a99ad751840a22a7fa3ecfb4166fb1488.zip>，文件名 `MedSAM-d71e8a1-complete.zip`，放入 Git 忽略的 `third_party/`，覆盖本地 partial file 后先校验 ZIP。
 
 ## 运行结论
 
 - 官方代码完整性：通过静态审计。
 - 论文/代码核心路径一致性：通过。
-- Windows/PyTorch 2.8 runtime：尚未通过。
-- RTX 5060 8 GB 完整 ProtoMedSAM forward：尚未运行，显存可行性仍为 `Unknown`。
-- 真实 CT ProtoMedSAM 结果：尚未产生，不得报告性能数字。
+- Windows/PyTorch 2.8 runtime：通过；没有降级或破坏现有 PyTorch/CUDA。
+- RTX 5060 8 GB 完整 ProtoMedSAM forward：通过。DINO/MedSAM 分阶段加载时峰值显存约 1,297/2,791 MiB。
+- Synthetic smoke：通过；DINO features、coarse logits 与 MedSAM mask 均为 finite output。
+- 真实验证：通过；50 张固定阳性验证切片，coarse 与 refined 均已输出并评价。
+- 官方 confidence CCA：coarse/refined Dice 0.3680/0.4087；全部连通域：0.3477/0.3852。
+- 独立 Test Query：未运行。

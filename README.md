@@ -51,7 +51,7 @@ The fixed preliminary split uses seed `20261124`:
 
 Support images come only from the Support Pool. Query ground truth is used only for evaluation. Test masks must never be used for support selection, automatic prompts, threshold selection, or model input.
 
-## Current real experiment
+## Current real experiments
 
 UniverSeg v1 was evaluated on 50 Exudate-positive validation slices from three patients. The run used seed `20261125`, 128 × 128 inputs, a fixed threshold of 0.5, and patient-diverse seeded support sampling.
 
@@ -63,6 +63,18 @@ UniverSeg v1 was evaluated on 50 Exudate-positive validation slices from three p
 | 10 | 10 | 0.5329 | 0.4832 | 0.3978 | 1061.2 |
 
 These are preliminary validation results under a provisional label mapping. They are not test-set results or clinical validation.
+
+The official-protocol one-shot ProtoMedSAM path has also been executed on the same 50 positive validation slices with the same single support image-mask pair. Query masks were used only after prediction for metrics.
+
+| One-shot method | Slice Dice | Patient Dice | IoU | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| UniverSeg | 0.1780 | 0.1634 | 0.1025 | 0.2754 | 0.1857 |
+| Prototype coarse mask, all components | 0.3477 | 0.3199 | 0.2309 | 0.3415 | 0.4245 |
+| ProtoMedSAM, all components | 0.3852 | 0.3531 | 0.2640 | 0.3842 | 0.4658 |
+| Prototype coarse mask, official confidence CCA | 0.3680 | 0.3429 | 0.2495 | 0.3925 | 0.4027 |
+| ProtoMedSAM, official confidence CCA | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 |
+
+These are single-seed validation results, not evidence that one method is universally superior. The independent test set has not been run.
 
 ## Environment
 
@@ -98,6 +110,21 @@ $env:PYTHONPATH = "src"
 
 Paths are supplied through CLI arguments; Python source contains no machine-specific absolute path.
 
+Run the private one-shot ProtoMedSAM validation experiment:
+
+```powershell
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe scripts\run_protomed_sam_one_shot.py `
+  --manifest <PRIVATE_MANIFEST> `
+  --dataset-dir <PRIVATE_PROCESSED_DATASET> `
+  --dinov2-source-dir <PINNED_DINOV2_SOURCE> `
+  --protosam-source-dir <PINNED_PROTOSAM_SOURCE> `
+  --dinov2-checkpoint <DINO_VITL14_CHECKPOINT> `
+  --medsam-checkpoint <MEDSAM_VIT_B_CHECKPOINT> `
+  --output-dir <PRIVATE_OUTPUT_DIR> `
+  --seed 20261125 --device cuda:0
+```
+
 ## Project structure
 
 ```text
@@ -119,4 +146,4 @@ Never commit or upload CT images, LabelMe files, patient identifiers, private sp
 
 ## Status
 
-The formal semantic-mask pipeline and a real UniverSeg validation experiment are complete. ProtoSAM source commit `64868c909668aac9ad517f7192a2712e88268e8f` has been audited; DINOv2 and MedSAM checkpoint acquisition is in progress. See `docs/project_status.md` and `docs/reports/` for evidence and limitations.
+The formal semantic-mask pipeline, real UniverSeg validation, official-protocol ProtoMedSAM GPU smoke test, and real one-shot ProtoMedSAM validation are complete. DINOv2 and MedSAM weights are fully downloaded and checksum-verified. See `docs/project_status.md` and `docs/reports/` for evidence and limitations.

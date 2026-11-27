@@ -1,6 +1,6 @@
 # PanFluid-SAM 十天开发计划
 
-项目周期：2026-11-24 至 2026-12-03。当前为 Day 2。
+项目周期：2026-11-24 至 2026-12-03。当前为 Day 5。
 
 ## 本阶段交付目标
 
@@ -18,10 +18,10 @@
 | Day | 日期 | 主要交付 | 当前状态 |
 | ---: | --- | --- | --- |
 | 1 | 11-24 | 仓库、环境、数据审计、患者级初版 split、UniverSeg 软件 smoke test | 完成 |
-| 2 | 11-25 | 正式语义 mask、匿名患者表、真实 UniverSeg 验证实验、ProtoSAM/权重部署 | 大部分完成；代码已同步，权重未完整 |
-| 3 | 11-26 | ProtoSAM 独立兼容环境、官方 one-shot smoke test | 待开始 |
-| 4 | 11-27 | ProtoMedSAM 真实 CT one-shot 适配；合法自动 prompt | 待开始 |
-| 5 | 11-28 | Coarse mask vs MedSAM refined mask；多连通病灶检查 | 待开始 |
+| 2 | 11-25 | 正式语义 mask、匿名患者表、真实 UniverSeg 验证实验、ProtoSAM/权重部署 | 完成 |
+| 3 | 11-26 | ProtoSAM 兼容适配、官方 one-shot smoke test | 完成；未改动主 PyTorch/CUDA |
+| 4 | 11-27 | ProtoMedSAM 真实 CT one-shot 适配；合法自动 prompt | 完成；50 张验证切片 |
+| 5 | 11-28 | Coarse mask vs MedSAM refined mask；多连通病灶检查 | 完成；全部连通域与官方 CCA 均已运行 |
 | 6 | 11-29 | 原始 ProtoSAM（SAM）对照；SAM vs MedSAM | 待开始 |
 | 7 | 11-30 | 视官方 one-shot 稳定性决定是否做 3/5-shot 自定义扩展 | 待开始 |
 | 8 | 12-01 | 多随机种子/失败案例/患者级分布，优先补核心缺口 | 待开始 |

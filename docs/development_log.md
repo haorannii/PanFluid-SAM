@@ -112,3 +112,27 @@
 - Verified `refs/heads/main` by read-only remote query as `a2050f29e59efe182be951a78f29f7225448ddef`.
 - Verified local `HEAD`, local `origin/main`, and remote `main` were identical after the push.
 - Conclusion: the earlier failures were transient GitHub HTTPS connectivity failures. The stored fine-grained credential, repository write permission, remote URL, and branch configuration all worked without modification.
+
+## 2026-11-28 — ProtoMedSAM deployment and real one-shot validation
+
+### Completed
+
+- Completed the official DINOv2 ViT-L/14 and MedSAM ViT-B checkpoint downloads and verified exact file sizes and cryptographic hashes. The MedSAM MD5 matches the official value.
+- Kept the working PyTorch 2.8.0+cu129 environment unchanged; the incompatible official PyTorch 2.0.1/Linux requirements were not installed.
+- Added a portable ProtoMedSAM adapter that loads pinned local DINOv2 source, reproduces ALP `gridconv+` prototype matching, derives boxes only from coarse predictions, and refines every selected box with MedSAM.
+- Added explicit handling for all connected components and the official confidence-based single-component CCA policy.
+- Completed a synthetic GPU smoke test: DINO output was finite at `1 × 1024 × 48 × 48`; MedSAM returned a finite 512 × 512 mask.
+- Completed a real one-query end-to-end smoke test before the full validation run.
+- Ran 50 real positive validation queries with the exact same one-shot support budget used by the UniverSeg 1-shot comparison. Query truth was used only after prediction for metrics.
+- Produced and inspected private coarse/refined masks, per-slice CSV metrics, summaries, and failure-case figures. They remain Git-ignored.
+- Added connected-component and prototype-matching unit tests; the full suite now contains 22 passing tests.
+
+### Main observation
+
+Official confidence CCA achieved coarse/refined slice Dice 0.3680/0.4087. MedSAM improved mean Dice by 0.0407, but 21 of 50 slices degraded and 3 tied. The weak validation patient and reviewed failures indicate upstream prototype localization and support/query appearance mismatch remain important limitations.
+
+### Remaining
+
+- Medical confirmation of provisional label aliases, `气泡`, and true-negative semantics.
+- Original ProtoSAM/SAM control under the same one-shot protocol.
+- Protocol lock before a single independent test-set evaluation.
