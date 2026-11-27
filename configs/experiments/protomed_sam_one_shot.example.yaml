@@ -12,6 +12,19 @@ official_source:
   commit: 64868c909668aac9ad517f7192a2712e88268e8f
   license: GPL-3.0
 
+upstream_dependencies:
+  dinov2:
+    repository: https://github.com/facebookresearch/dinov2
+    revision: 7764ea0
+    model: dinov2_vitl14
+    checkpoint_sha256: d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428
+  medsam:
+    repository: https://github.com/bowang-lab/MedSAM
+    commit: d71e8a1a99ad751840a22a7fa3ecfb4166fb1488
+    checkpoint: medsam_vit_b.pth
+    checkpoint_md5: 3bb6db55bd0c9ca30b61248bca72f8d6
+    checkpoint_sha256: 34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74
+
 model:
   coarse_encoder: dinov2_vitl14
   alp_input_size: 672
