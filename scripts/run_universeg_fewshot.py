@@ -1,4 +1,4 @@
-"""Run training-free UniverSeg few-shot inference on a private validation set."""
+"""Run training-free UniverSeg few-shot inference on a private query split."""
 
 from __future__ import annotations
 
@@ -20,6 +20,11 @@ def main() -> int:
     parser.add_argument("--input-size", type=int, default=128)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument(
+        "--query-split",
+        choices=("validation_query", "test_query"),
+        default="validation_query",
+    )
     args = parser.parse_args()
 
     result = run_universeg_validation(
@@ -32,10 +37,14 @@ def main() -> int:
         input_size=args.input_size,
         threshold=args.threshold,
         device_name=args.device,
+        query_split=args.query_split,
     )
     public_result = {**result}
     for experiment in public_result["experiments"]:
         experiment.pop("support_image_ids", None)
+        experiment.pop("support_patient_ids", None)
+        experiment.pop("patient_dice", None)
+        experiment.pop("patient_hd95_pixels", None)
     print(json.dumps(public_result, ensure_ascii=False, indent=2))
     return 0
 

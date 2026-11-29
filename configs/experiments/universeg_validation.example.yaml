@@ -11,3 +11,7 @@ input_size: 128
 threshold: 0.5
 device: cuda:0
 evaluation_population: positive validation slices only
+metrics: [dice, iou, hd95_pixels, precision, recall]
+hd95_spacing_status: Unknown
+hd95_unit: pixels
+hd95_empty_policy: both-empty=0; exactly-one-empty=image diagonal penalty

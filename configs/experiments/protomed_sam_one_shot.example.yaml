@@ -44,5 +44,8 @@ prompt:
 evaluation:
   split: validation_query
   positive_slices_only_until_negative_status_confirmed: true
-  metrics: [dice, iou, precision, recall]
+  metrics: [dice, iou, hd95_pixels, precision, recall]
+  hd95_spacing_status: Unknown
+  hd95_unit: pixels
+  hd95_empty_policy: both-empty=0; exactly-one-empty=image diagonal penalty
   report_patient_level: true

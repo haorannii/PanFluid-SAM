@@ -94,3 +94,71 @@ Every experiment entry must record the date, code commit, configuration, dataset
 - Official CCA refinement changed Dice by +0.0407 on average: 26 improved, 21 degraded, and 3 tied.
 - Failure boundary: the lowest-performing patient remained poor after refinement; private visual review showed coarse false positives on non-target soft tissue and missed/small target regions. MedSAM cannot recover a target that upstream prototype matching failed to localize.
 - Final test set: not accessed and not run.
+
+## 2026-11-29 — Session 005 real-data smoke tests
+
+- Purpose: verify the refactored query-truth isolation, explicit split selection, HD95, and Oracle control before independent test evaluation.
+- Code baseline: `34dc38f8632a876be8c3e4c7a8390aec7674d6cd` plus Session 005 working-tree changes.
+- Query split: validation only; one positive slice per model path.
+- ProtoMedSAM: official confidence CCA, one support image-mask pair, automatic prototype-derived box, finite coarse/refined outputs.
+- MedSAM control: one tight query-GT box, explicitly labelled `Ground-truth Box Prompt (Oracle Prompt)` and `automatic_segmentation=false`.
+- Result use: execution validation only; the single-slice values are not cited as performance evidence.
+
+## 2026-11-29 — Independent test: UniverSeg
+
+- Type: real medical independent test experiment; positive slices only.
+- Official model commit: `833a0c34c65e38d675e21bd48ddec6797cc03259`.
+- Checkpoint SHA-256: `62C98C48C08BC05F84ED19187844D5EB7E6B7A48D2F690F2033FD8DE04543884`.
+- Split: fixed seed `20261124`; test query contains 3 patients and 59 Exudate-positive slices.
+- Experiment seed: `20261125`; nested 1/3/5/10 support image-mask pairs from 1/3/5/10 distinct Support Pool patients.
+- Input/threshold: 128 × 128, sigmoid threshold 0.5, restored and evaluated at 512 × 512.
+- Training: none; no query/test mask is used for support selection or model input.
+- HD95: four-connected inner boundary, spacing `(1,1)`, unit pixel; both-empty 0, exactly-one-empty image diagonal.
+- Timing excludes model loading, disk I/O, prediction saving, and HD95 post-processing.
+- Private output: `<PRIVATE_OUTPUT_DIR>`; predictions, per-slice rows, support identities, and patient identities are Git-ignored.
+
+| Shot | Support patients | Slice Dice | Patient Dice | IoU | HD95 px | Precision | Recall | Mean model s/slice | Peak VRAM MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 0.2038 | 0.2072 | 0.1190 | 64.56 | 0.2710 | 0.1931 | 0.0163 | 70.4 |
+| 3 | 3 | 0.3801 | 0.3969 | 0.2567 | 63.95 | 0.4214 | 0.3977 | 0.0543 | 174.6 |
+| 5 | 5 | 0.4190 | 0.4375 | 0.2887 | 64.45 | 0.4762 | 0.4226 | 0.0405 | 278.9 |
+| 10 | 10 | 0.4932 | 0.5070 | 0.3441 | 50.56 | 0.4944 | 0.5526 | 0.0207 | 1061.2 |
+
+Timing differences between shot counts are noisy single-run measurements and are not used to claim scaling behaviour.
+
+## 2026-11-29 — Independent test: ProtoMedSAM official confidence CCA
+
+- Type: real medical independent test experiment; positive slices only.
+- ProtoSAM source: commit `64868c909668aac9ad517f7192a2712e88268e8f`, GPL-3.0.
+- DINOv2 source revision/model: `7764ea0`, ViT-L/14; checkpoint SHA-256 `d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428`.
+- MedSAM source/checkpoint: commit `d71e8a1a99ad751840a22a7fa3ecfb4166fb1488`; MD5 `3bb6db55bd0c9ca30b61248bca72f8d6`; SHA-256 `34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74`.
+- Split/seed: fixed 3-patient, 59-slice test query; support seed `20261125`; one support image-mask pair from one Support Pool patient.
+- Protocol: DINOv2 672 × 672; ALP 8 × 8 `gridconv+`; threshold 0.5; probability-mass confidence CCA keeps one component; MedSAM 1024 × 1024.
+- Leakage control: runtime manifest isolation check passes; query truth is read only after all coarse and refined predictions complete.
+- HD95 and timing rules: same as the UniverSeg test entry.
+- Private output: `<PRIVATE_OUTPUT_DIR>`; masks, per-slice metrics, figures, support identity, and patient identities are Git-ignored.
+
+| Stage | Slice Dice | Patient Dice | IoU | HD95 px | Precision | Recall | Model runtime total | Peak allocated VRAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prototype coarse | 0.3728 | 0.3815 | 0.2423 | 73.45 | 0.3868 | 0.3946 | 16.61 s | 1297.3 MiB |
+| MedSAM refined | 0.3949 | 0.4060 | 0.2666 | 79.05 | 0.4302 | 0.4020 | 12.54 s | 2792.6 MiB |
+
+- Mean Dice delta: +0.0221; 34/59 improved, 24/59 degraded, 1/59 tied.
+- Mean HD95 delta: +5.60 px (worse); 15/59 improved and 44/59 degraded.
+- Refined patient Dice range across the three anonymous test patients: 0.2883–0.5831.
+- Representative private review: one complete localization failure; one 0.263→0.127 degradation; one 0.250→0.499 improvement; one 0.629→0.757 high-performing case.
+- Target-area/refined-Dice Spearman correlation: 0.598. This exploratory association suggests smaller regions are harder but does not establish causality.
+
+## 2026-11-29 — Independent test: MedSAM ground-truth box control
+
+- Type: prompted segmentation control, **not automatic segmentation and not few-shot inference**.
+- Query set: the same 3 patients and 59 positive test slices.
+- Prompt: one tight box enclosing the complete query GT mask; zero box perturbation.
+- Output metadata explicitly records `uses_query_ground_truth=true`, `automatic_segmentation=false`, and `Ground-truth Box Prompt (Oracle Prompt)`.
+- Model/checkpoint, threshold, HD95, timing, and private-output handling match the ProtoMedSAM entry.
+
+| Dice | Patient Dice | IoU | HD95 px | Precision | Recall | Mean model s/slice | Peak VRAM MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.6561 | 0.6634 | 0.5066 | 35.44 | 0.5561 | 0.8472 | 0.2236 | 2769.1 |
+
+Interpretation: MedSAM has substantial headroom when query localization is supplied by GT. This supports automatic prompt localization as a major current bottleneck, but the Oracle row is not a fair automatic-method comparison.

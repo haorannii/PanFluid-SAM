@@ -74,7 +74,19 @@ The official-protocol one-shot ProtoMedSAM path has also been executed on the sa
 | Prototype coarse mask, official confidence CCA | 0.3680 | 0.3429 | 0.2495 | 0.3925 | 0.4027 |
 | ProtoMedSAM, official confidence CCA | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 |
 
-These are single-seed validation results, not evidence that one method is universally superior. The independent test set has not been run.
+These are single-seed validation results and are not evidence that one method is universally superior.
+
+Session 005 locked the validation-selected protocol and ran the independent positive-slice test set once. All 59 evaluated slices came from the three fixed test patients. HD95 is reported in pixels because verified spatial spacing is unavailable; it must not be interpreted as millimetres.
+
+| Test method | Prompt/support condition | Slice Dice | Patient Dice | IoU | HD95 (px) | Precision | Recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| UniverSeg 1-shot | 1 support image from 1 support patient | 0.2038 | 0.2072 | 0.1190 | 64.56 | 0.2710 | 0.1931 |
+| UniverSeg 10-shot | 10 support images from 10 support patients | 0.4932 | 0.5070 | 0.3441 | 50.56 | 0.4944 | 0.5526 |
+| Prototype coarse mask | 1-shot, official confidence CCA | 0.3728 | 0.3815 | 0.2423 | 73.45 | 0.3868 | 0.3946 |
+| ProtoMedSAM | 1-shot, official confidence CCA | 0.3949 | 0.4060 | 0.2666 | 79.05 | 0.4302 | 0.4020 |
+| MedSAM ViT-B | **Ground-truth Box Prompt (Oracle Prompt)** | 0.6561 | 0.6634 | 0.5066 | 35.44 | 0.5561 | 0.8472 |
+
+The Oracle MedSAM row uses query ground truth to create one tight box and is not automatic segmentation or a few-shot result. ProtoMedSAM outperformed the equal-budget UniverSeg 1-shot control on overlap metrics, while UniverSeg 10-shot was stronger with ten times the support-image budget. MedSAM refinement improved mean Dice over the coarse prototype mask by 0.0221 but worsened mean HD95 by 5.60 pixels.
 
 ## Environment
 
@@ -146,4 +158,4 @@ Never commit or upload CT images, LabelMe files, patient identifiers, private sp
 
 ## Status
 
-The formal semantic-mask pipeline, real UniverSeg validation, official-protocol ProtoMedSAM GPU smoke test, and real one-shot ProtoMedSAM validation are complete. DINOv2 and MedSAM weights are fully downloaded and checksum-verified. See `docs/project_status.md` and `docs/reports/` for evidence and limitations.
+The formal semantic-mask pipeline, real UniverSeg validation/test evaluation, ProtoMedSAM GPU smoke/validation/test evaluation, coarse-versus-refined ablation, and explicitly labelled Oracle MedSAM control are complete. DINOv2 and MedSAM weights are fully downloaded and checksum-verified. See `docs/project_status.md`, `docs/sessions/`, and `docs/reports/` for evidence and limitations.

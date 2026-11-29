@@ -67,10 +67,18 @@ def main() -> int:
                 "delta": float(refined["dice"]) - float(coarse["dice"]),
             }
         )
+    refined_values = sorted(float(item["refined"]) for item in candidates)
+    median_refined = refined_values[len(refined_values) // 2]
+    ranked = (
+        sorted(candidates, key=lambda row: float(row["refined"]))[:1]
+        + sorted(candidates, key=lambda row: float(row["delta"]))[:1]
+        + sorted(candidates, key=lambda row: float(row["refined"]), reverse=True)[:1]
+        + sorted(candidates, key=lambda row: float(row["delta"]), reverse=True)[:1]
+        + sorted(candidates, key=lambda row: abs(float(row["refined"]) - median_refined))[:1]
+        + sorted(candidates, key=lambda row: float(row["refined"]))
+    )
     chosen: list[dict[str, float | str]] = []
-    for item in sorted(candidates, key=lambda row: float(row["refined"])) + sorted(
-        candidates, key=lambda row: float(row["delta"])
-    ):
+    for item in ranked:
         if item["image_id"] not in {row["image_id"] for row in chosen}:
             chosen.append(item)
         if len(chosen) == args.cases:
@@ -105,7 +113,7 @@ def main() -> int:
         draw.text((8, top + panel_size + 12), caption, fill="black")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    canvas.save(args.output_dir / "protomed_sam_failure_cases.png")
+    canvas.save(args.output_dir / "protomed_sam_representative_cases.png")
     return 0
 
 

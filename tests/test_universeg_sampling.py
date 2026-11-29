@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from panfluid_sam.fewshot.universeg import sample_support_records
+from panfluid_sam.fewshot.universeg import (
+    sample_support_records,
+    validate_manifest_patient_isolation,
+)
 
 
 class UniverSegSamplingTests(unittest.TestCase):
@@ -50,6 +53,21 @@ class UniverSegSamplingTests(unittest.TestCase):
         ]
         selected = sample_support_records(records, shots=1, seed=17)
         self.assertEqual(selected[0]["image_id"], "valid")
+
+    def test_patient_leakage_is_rejected(self) -> None:
+        records = [
+            {"patient_id": "P001", "image_id": "support", "dataset_split": "support_pool"},
+            {"patient_id": "P001", "image_id": "query", "dataset_split": "test_query"},
+        ]
+        with self.assertRaisesRegex(ValueError, "patients assigned"):
+            validate_manifest_patient_isolation(records)
+
+    def test_disjoint_patient_manifest_is_accepted(self) -> None:
+        records = [
+            {"patient_id": "P001", "image_id": "support", "dataset_split": "support_pool"},
+            {"patient_id": "P002", "image_id": "query", "dataset_split": "test_query"},
+        ]
+        validate_manifest_patient_isolation(records)
 
 
 if __name__ == "__main__":

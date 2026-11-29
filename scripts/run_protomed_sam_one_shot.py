@@ -1,4 +1,4 @@
-"""Run private one-shot ProtoMedSAM validation without query-GT prompts."""
+"""Run private one-shot ProtoMedSAM inference without query-GT prompts."""
 
 from __future__ import annotations
 
@@ -23,6 +23,11 @@ def main() -> int:
     parser.add_argument("--min-component-pixels", type=int, default=1)
     parser.add_argument("--single-component", action="store_true")
     parser.add_argument("--max-queries", type=int)
+    parser.add_argument(
+        "--query-split",
+        choices=("validation_query", "test_query"),
+        default="validation_query",
+    )
     args = parser.parse_args()
     result = run_protomed_sam_validation(
         manifest_path=args.manifest,
@@ -37,12 +42,15 @@ def main() -> int:
         min_component_pixels=args.min_component_pixels,
         device_name=args.device,
         max_queries=args.max_queries,
+        query_split=args.query_split,
     )
     public = dict(result)
     public.pop("support_image_id", None)
     public.pop("support_patient_id", None)
     public.pop("coarse_patient_dice", None)
     public.pop("refined_patient_dice", None)
+    public.pop("coarse_patient_hd95_pixels", None)
+    public.pop("refined_patient_hd95_pixels", None)
     print(json.dumps(public, ensure_ascii=False, indent=2))
     return 0
 

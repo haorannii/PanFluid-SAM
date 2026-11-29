@@ -59,6 +59,26 @@ class ProtoMedSAMTests(unittest.TestCase):
         self.assertGreaterEqual(int(details["foreground_prototypes"]), 1)
         self.assertGreaterEqual(int(details["background_prototypes"]), 1)
 
+    def test_support_mask_changes_prototype_prediction(self) -> None:
+        support = torch.zeros(1, 4, 8, 8)
+        support[:, 0, :4, :] = 1
+        support[:, 1, 4:, :] = 1
+        query = support.clone()
+        upper_mask = torch.zeros(1, 1, 8, 8)
+        upper_mask[:, :, :4, :] = 1
+        lower_mask = 1 - upper_mask
+        upper_logits, _ = prototype_logits(
+            support, upper_mask, query, prototype_grid_size=2, threshold=0.95
+        )
+        lower_logits, _ = prototype_logits(
+            support, lower_mask, query, prototype_grid_size=2, threshold=0.95
+        )
+        self.assertFalse(torch.allclose(upper_logits, lower_logits))
+        self.assertGreater(
+            float(upper_logits[:, 1, :4].mean()),
+            float(upper_logits[:, 1, 4:].mean()),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

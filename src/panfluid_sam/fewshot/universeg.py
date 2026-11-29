@@ -18,6 +18,30 @@ from PIL import Image
 from panfluid_sam.evaluation import binary_segmentation_metrics
 
 
+QUERY_SPLITS = ("validation_query", "test_query")
+
+
+def validate_manifest_patient_isolation(records: list[dict[str, str]]) -> None:
+    """Reject manifests that place one patient or image in multiple dataset splits."""
+
+    patient_splits: defaultdict[str, set[str]] = defaultdict(set)
+    image_splits: defaultdict[str, set[str]] = defaultdict(set)
+    for record in records:
+        patient_id = record.get("patient_id", "").strip()
+        image_id = record.get("image_id", "").strip()
+        split = record.get("dataset_split", "").strip()
+        if not patient_id or not image_id or not split:
+            raise ValueError("manifest rows require patient_id, image_id, and dataset_split")
+        patient_splits[patient_id].add(split)
+        image_splits[image_id].add(split)
+    overlapping_patients = [patient for patient, splits in patient_splits.items() if len(splits) > 1]
+    overlapping_images = [image for image, splits in image_splits.items() if len(splits) > 1]
+    if overlapping_patients:
+        raise ValueError("manifest has patients assigned to multiple dataset splits")
+    if overlapping_images:
+        raise ValueError("manifest has images assigned to multiple dataset splits")
+
+
 def _load_grayscale(path: str | Path) -> tuple[torch.Tensor, tuple[int, int]]:
     with Image.open(path) as image:
         array = np.asarray(image.convert("L"), dtype=np.float32)
@@ -109,18 +133,22 @@ def run_universeg_validation(
     input_size: int = 128,
     threshold: float = 0.5,
     device_name: str = "cuda:0",
+    query_split: str = "validation_query",
 ) -> dict[str, Any]:
-    """Run positive-slice-only validation without updating model parameters."""
+    """Run positive-slice-only support/query inference without parameter updates."""
 
     records = _load_manifest(manifest_path)
+    validate_manifest_patient_isolation(records)
+    if query_split not in QUERY_SPLITS:
+        raise ValueError(f"query_split must be one of {QUERY_SPLITS}")
     query_records = [
         record
         for record in records
-        if record["dataset_split"] == "validation_query"
+        if record["dataset_split"] == query_split
         and record["exudate_present"].lower() == "true"
     ]
     if not query_records:
-        raise ValueError("no positive validation-query records found")
+        raise ValueError(f"no positive {query_split} records found")
     device = torch.device(device_name)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA device requested but CUDA is unavailable")
@@ -185,10 +213,16 @@ def run_universeg_validation(
                 Image.fromarray(prediction.astype(np.uint8) * 255).save(prediction_path)
 
         patient_values: defaultdict[str, list[float]] = defaultdict(list)
+        patient_hd95_values: defaultdict[str, list[float]] = defaultdict(list)
         for row in slice_rows:
             patient_values[row["patient_id"]].append(row["dice"])
+            patient_hd95_values[row["patient_id"]].append(row["hd95"])
         patient_dice = {
             patient: float(np.mean(values)) for patient, values in sorted(patient_values.items())
+        }
+        patient_hd95 = {
+            patient: float(np.mean(values))
+            for patient, values in sorted(patient_hd95_values.items())
         }
         summary = {
             "shots": int(shot_count),
@@ -199,10 +233,13 @@ def run_universeg_validation(
             "query_image_count": len(slice_rows),
             "mean_dice": float(np.mean([row["dice"] for row in slice_rows])),
             "mean_iou": float(np.mean([row["iou"] for row in slice_rows])),
+            "mean_hd95_pixels": float(np.mean([row["hd95"] for row in slice_rows])),
             "mean_precision": float(np.mean([row["precision"] for row in slice_rows])),
             "mean_recall": float(np.mean([row["recall"] for row in slice_rows])),
             "patient_mean_dice": float(np.mean(list(patient_dice.values()))),
             "patient_dice": patient_dice,
+            "patient_mean_hd95_pixels": float(np.mean(list(patient_hd95.values()))),
+            "patient_hd95_pixels": patient_hd95,
             "total_runtime_seconds": elapsed_total,
             "mean_runtime_seconds_per_slice": elapsed_total / len(slice_rows),
             "peak_gpu_memory_mib": (
@@ -226,13 +263,16 @@ def run_universeg_validation(
         "task": "Exudate",
         "task_status": "ProvisionalAliasMapping",
         "inference_type": "training-free support/query few-shot inference",
-        "evaluation_population": "positive validation slices only",
+        "query_split": query_split,
+        "evaluation_population": f"positive {query_split} slices only",
         "excluded_population": "unpaired images and non-target slices with unconfirmed negative status",
         "seed": seed,
         "input_size": input_size,
         "threshold": threshold,
         "device": str(device),
-        "empty_mask_policy": "both-empty=1; empty-target/nonempty-prediction: recall=1, other metrics=0; nonempty-target/empty-prediction: precision=1, other metrics=0",
+        "hd95_unit": "pixels (verified spatial spacing unavailable)",
+        "hd95_surface": "four-connected inner boundary",
+        "empty_mask_policy": "overlap: both-empty=1; empty-target/nonempty-prediction: recall=1, other overlap metrics=0; nonempty-target/empty-prediction: precision=1, other overlap metrics=0. HD95: both-empty=0; exactly-one-empty=image diagonal penalty",
         "experiments": experiment_results,
     }
     (destination / "summary.json").write_text(

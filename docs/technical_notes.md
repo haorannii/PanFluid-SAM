@@ -148,3 +148,35 @@ Earlier pushes reached neither an authentication rejection nor a repository perm
 ### 8. 当前真实结论边界
 
 在固定 one-shot 验证中，MedSAM refinement 提高了总体均值，但并非逐切片稳定：官方 CCA 有 26 张改善、21 张变差、3 张不变。推测性原因包括单个 support 与 query 外观差异、自然图像 DINO 特征的域偏移、目标小且多灶、BMP 强度不具备已验证的 HU 语义，以及 coarse localization 错误。以上是与失败图一致的工程假设，不是已证明的因果结论。
+
+## Session 005：实现审查与 HD95
+
+### 权重和源码加载
+
+- DINOv2 由固定本地 revision `7764ea0` 的 `torch.hub` 入口构建，随后以 `strict=True` 加载 ViT-L/14 state dict。
+- MedSAM 使用 ProtoSAM commit `64868c909668aac9ad517f7192a2712e88268e8f` 内的 Segment Anything implementation，registry 构建 ViT-B 并加载 `medsam_vit_b.pth`。
+- Session 005 重新运行资产检查：DINOv2 SHA-256 和 MedSAM MD5/SHA-256 均与项目固定值一致。partial archive 不参与运行。
+
+### Support 与 query truth 的隔离
+
+真实 manifest 进入模型前会验证 patient/image 不能跨 `support_pool`、`validation_query`、`test_query`。Support sampler 只允许 `support_pool` 内 Exudate-positive image-mask pairs。单元测试用两个互补 support masks 证明 prototype logits 会随 support mask 改变。
+
+ProtoMedSAM 现在先完成全部 DINO coarse prediction、自动 component/box 和 MedSAM refinement，再读取 query target 计算指标。自动路径中没有 query-GT box、point、best-mask 选择或阈值选择。独立 MedSAM control 明确读取 query GT 产生一个 tight box，并在输出中写入 `uses_query_ground_truth=true`、`automatic_segmentation=false` 和 `Ground-truth Box Prompt (Oracle Prompt)`。
+
+### HD95 定义
+
+HD95 使用 2D 四连通 inner surface，计算 prediction surface 到 target surface 以及反向 surface distance 的联合第 95 百分位。实现为纯 NumPy 精确平方 Euclidean distance transform，并用 brute-force 小数组测试交叉验证。
+
+- 两者均空：HD95 = 0。
+- 仅一者为空：HD95 = 图像平面对角线，作为有限最坏惩罚。
+- 当前 BMP/JPEG 没有已验证 pixel spacing/DICOM provenance，因此 spacing 固定为 `(1, 1)`，单位只能是 pixel，不能写成 mm。
+
+### Test protocol closure
+
+独立 test 在 validation-selected official confidence CCA、seed `20261125`、threshold 0.5 下运行一次。后续不得利用 test 结果调整 support、阈值、component policy、输入大小或 prompt。新的改进必须回到 validation，未来 confirmatory evaluation 需要预注册或新数据。
+
+### 性能解释边界
+
+推理时间只覆盖同步后的模型 forward：UniverSeg forward、DINO feature/prototype stage、MedSAM image encoder/prompt decoder；不包含模型加载、磁盘 I/O、保存预测或 HD95 后处理。GPU memory 是 PyTorch peak allocated memory，ProtoMedSAM 分 DINO 与 MedSAM stage 报告，不是系统级总显存占用。
+
+自动 ProtoMedSAM 在 test 上相对 coarse Dice 增加 0.0221，但 HD95 增加 5.60 px，且 24/59 切片 Dice 退化。Oracle MedSAM 显著更强，支持“自动定位仍是主要瓶颈之一”这一工程推断；它不能证明 prototype 是唯一原因，也不能与自动方法作同条件排名。

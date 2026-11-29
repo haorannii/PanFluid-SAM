@@ -22,7 +22,11 @@ import torch.nn.functional as F
 from PIL import Image
 
 from panfluid_sam.evaluation import binary_segmentation_metrics
-from panfluid_sam.fewshot.universeg import sample_support_records
+from panfluid_sam.fewshot.universeg import (
+    QUERY_SPLITS,
+    sample_support_records,
+    validate_manifest_patient_isolation,
+)
 
 
 DINOV2_MEAN = (0.485, 0.456, 0.406)
@@ -339,13 +343,17 @@ def _patient_metric(rows: list[dict[str, Any]], key: str) -> dict[str, float]:
 
 def _metric_summary(rows: list[dict[str, Any]], prefix: str) -> dict[str, Any]:
     patient_dice = _patient_metric(rows, "dice")
+    patient_hd95 = _patient_metric(rows, "hd95")
     return {
         f"{prefix}_mean_dice": float(np.mean([row["dice"] for row in rows])),
         f"{prefix}_mean_iou": float(np.mean([row["iou"] for row in rows])),
+        f"{prefix}_mean_hd95_pixels": float(np.mean([row["hd95"] for row in rows])),
         f"{prefix}_mean_precision": float(np.mean([row["precision"] for row in rows])),
         f"{prefix}_mean_recall": float(np.mean([row["recall"] for row in rows])),
         f"{prefix}_patient_mean_dice": float(np.mean(list(patient_dice.values()))),
         f"{prefix}_patient_dice": patient_dice,
+        f"{prefix}_patient_mean_hd95_pixels": float(np.mean(list(patient_hd95.values()))),
+        f"{prefix}_patient_hd95_pixels": patient_hd95,
     }
 
 
@@ -376,21 +384,25 @@ def run_protomed_sam_validation(
     min_component_pixels: int = 1,
     device_name: str = "cuda:0",
     max_queries: int | None = None,
+    query_split: str = "validation_query",
 ) -> dict[str, Any]:
-    """Run official-protocol one-shot coarse and MedSAM-refined validation."""
+    """Run one-shot coarse and MedSAM-refined inference on a fixed query split."""
 
     records = _load_manifest(manifest_path)
+    validate_manifest_patient_isolation(records)
+    if query_split not in QUERY_SPLITS:
+        raise ValueError(f"query_split must be one of {QUERY_SPLITS}")
     support = sample_support_records(records, shots=1, seed=seed)
     query_records = [
         record
         for record in records
-        if record["dataset_split"] == "validation_query"
+        if record["dataset_split"] == query_split
         and record["exudate_present"].lower() == "true"
     ]
     if max_queries is not None:
         query_records = query_records[:max_queries]
     if not query_records:
-        raise ValueError("no positive validation-query records found")
+        raise ValueError(f"no positive {query_split} records found")
     device = torch.device(device_name)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA device requested but CUDA is unavailable")
@@ -449,9 +461,6 @@ def run_protomed_sam_validation(
                 keep_all=keep_all_components,
                 probability=probability_np,
             )
-            target_path = dataset_root / "masks" / "exudate" / f"{record['image_id']}.png"
-            target = load_binary_mask(target_path)
-            metrics = binary_segmentation_metrics(coarse_prediction, target)
             coarse_rows.append(
                 {
                     "image_id": record["image_id"],
@@ -459,14 +468,12 @@ def run_protomed_sam_validation(
                     "dino_runtime_seconds": dino_runtime,
                     "component_count": len(boxes),
                     "coarse_empty": int(not coarse_prediction.any()),
-                    **metrics,
                 }
             )
             query_cache.append(
                 {
                     "record": record,
                     "image": image,
-                    "target": target,
                     "coarse_prediction": coarse_prediction,
                     "coarse_probability": probability_np,
                     "boxes": boxes,
@@ -494,7 +501,6 @@ def run_protomed_sam_validation(
             input_size=medsam_input_size,
             threshold=threshold,
         )
-        metrics = binary_segmentation_metrics(prediction, item["target"])
         record = item["record"]
         refined_rows.append(
             {
@@ -504,15 +510,25 @@ def run_protomed_sam_validation(
                 "component_count": len(item["boxes"]),
                 "coarse_empty": int(not item["coarse_prediction"].any()),
                 "medsam_predicted_iou_mean": float(np.mean(predicted_ious)) if predicted_ious else 0.0,
-                **metrics,
             }
         )
+        item["refined_prediction"] = prediction
         output_path = destination / "refined_masks" / f"{record['image_id']}.png"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(prediction.astype(np.uint8) * 255).save(output_path)
     medsam_peak = float(torch.cuda.max_memory_allocated(device) / 1024**2) if device.type == "cuda" else None
     _release_model(medsam_model, device)
     medsam_model = None
+
+    # Query truth is deliberately read only after both model stages have
+    # completed. It cannot influence support selection, automatic prompts,
+    # connected-component selection, or MedSAM decoding.
+    for item, coarse_row, refined_row in zip(query_cache, coarse_rows, refined_rows):
+        record = item["record"]
+        target_path = dataset_root / "masks" / "exudate" / f"{record['image_id']}.png"
+        target = load_binary_mask(target_path)
+        coarse_row.update(binary_segmentation_metrics(item["coarse_prediction"], target))
+        refined_row.update(binary_segmentation_metrics(item["refined_prediction"], target))
 
     for name, rows in (("coarse_metrics.csv", coarse_rows), ("refined_metrics.csv", refined_rows)):
         with (destination / name).open("w", encoding="utf-8-sig", newline="") as stream:
@@ -523,16 +539,18 @@ def run_protomed_sam_validation(
     result: dict[str, Any] = {
         "schema_version": 1,
         "model": "ProtoMedSAM",
-        "inference_type": "training-free official-protocol one-shot inference",
+        "inference_type": "training-free one-shot inference adapted from official ProtoSAM",
         "task": "Exudate",
         "task_status": "ProvisionalAliasMapping",
         "seed": seed,
+        "query_split": query_split,
+        "evaluation_population": f"positive {query_split} slices only",
         "shot_definition": "one support image-mask pair",
         "support_image_id": support_record["image_id"],
         "support_patient_id": support_record["patient_id"],
         "query_patient_count": len({row["patient_id"] for row in coarse_rows}),
         "query_image_count": len(coarse_rows),
-        "query_ground_truth_usage": "metrics only after prediction",
+        "query_ground_truth_usage": "metrics only after all predictions complete",
         "dinov2_input_size": dinov2_input_size,
         "prototype_grid_size": prototype_grid_size,
         "medsam_input_size": medsam_input_size,
@@ -546,6 +564,9 @@ def run_protomed_sam_validation(
         "medsam_peak_gpu_memory_mib": medsam_peak,
         "dino_total_runtime_seconds": float(sum(row["dino_runtime_seconds"] for row in coarse_rows)),
         "medsam_total_runtime_seconds": float(sum(row["medsam_runtime_seconds"] for row in refined_rows)),
+        "hd95_unit": "pixels (verified spatial spacing unavailable)",
+        "hd95_surface": "four-connected inner boundary",
+        "empty_mask_policy": "overlap: both-empty=1; HD95: both-empty=0 and exactly-one-empty=image diagonal penalty",
         **_metric_summary(coarse_rows, "coarse"),
         **_metric_summary(refined_rows, "refined"),
     }

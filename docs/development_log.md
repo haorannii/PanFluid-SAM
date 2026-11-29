@@ -136,3 +136,32 @@ Official confidence CCA achieved coarse/refined slice Dice 0.3680/0.4087. MedSAM
 - Medical confirmation of provisional label aliases, `气泡`, and true-negative semantics.
 - Original ProtoSAM/SAM control under the same one-shot protocol.
 - Protocol lock before a single independent test-set evaluation.
+
+## 2026-11-29 — Session 005 ProtoMedSAM performance validation
+
+### Completed
+
+- Recovered the exact clean baseline `34dc38f8632a876be8c3e4c7a8390aec7674d6cd` and confirmed the only remote is the permitted private personal repository.
+- Revalidated the local RTX 5060 / PyTorch 2.8.0+cu129 environment and checksum-verified DINOv2 ViT-L/14 and MedSAM ViT-B assets.
+- Compared the project ALP implementation with pinned ProtoSAM source: local/global prototype construction, cosine aggregation, and probability-mass confidence CCA match the upstream code path.
+- Added runtime manifest validation that rejects patient or image assignments spanning multiple dataset splits.
+- Refactored ProtoMedSAM so query truth is not read until DINO coarse prediction and MedSAM refinement are both complete.
+- Added exact 2D HD95 without a new dependency. Because verified spatial spacing is unavailable, the result is explicitly pixels; four-connected inner surfaces and a finite empty-mask penalty are fixed and tested.
+- Added an explicit query-split CLI to UniverSeg and ProtoMedSAM and a MedSAM ViT-B `Ground-truth Box Prompt (Oracle Prompt)` control that cannot be mistaken for automatic segmentation.
+- Expanded the synthetic suite from 22 to 30 tests, including support-mask influence, patient leakage rejection, Oracle box generation, and HD95 agreement with brute-force distances.
+- Completed real validation smoke tests before the independent test evaluation.
+- Ran the fixed independent positive-slice test protocol once: 3 patients and 59 slices, without using test results to select support, threshold, CCA, or prompts.
+- Generated and manually inspected private representative-case panels. Source images contain burned-in identifiers, so all figures remain local and Git-ignored.
+
+### Main result
+
+- ProtoMedSAM official CCA achieved slice Dice 0.3949 and patient-mean Dice 0.4060, compared with 0.2038/0.2072 for equal-budget UniverSeg 1-shot.
+- UniverSeg 10-shot achieved 0.4932/0.5070 and is stronger with ten support images from ten support patients; this is not an equal-shot comparison.
+- MedSAM refinement improved prototype coarse mean Dice by 0.0221 but worsened HD95 by 5.60 pixels; improvement was not slice-wise consistent.
+- Oracle MedSAM achieved Dice 0.6561 using query-GT boxes. This is evidence about prompt-localization headroom, not an automatic-segmentation result.
+
+### Remaining
+
+- Medical confirmation of provisional Exudate aliases, `气泡`, and true-negative semantics.
+- Preserve test-set closure: all further tuning and failure-driven changes must use support/validation data only.
+- Original ProtoSAM/SAM control remains unavailable until an exact licensed checkpoint is locally verified.
