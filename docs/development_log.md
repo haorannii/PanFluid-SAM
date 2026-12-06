@@ -165,3 +165,64 @@ Official confidence CCA achieved coarse/refined slice Dice 0.3680/0.4087. MedSAM
 - Medical confirmation of provisional Exudate aliases, `气泡`, and true-negative semantics.
 - Preserve test-set closure: all further tuning and failure-driven changes must use support/validation data only.
 - Original ProtoSAM/SAM control remains unavailable until an exact licensed checkpoint is locally verified.
+
+## 2026-12-06 — ALP foreground coverage threshold ablation implementation
+
+### Completed
+
+- Audited the active ProtoMedSAM source and confirmed that the original ALP coverage threshold is `0.95`, uses strict `>`, builds local foreground/background prototypes from pooled support regions, always adds one mask-weighted global foreground prototype, and falls back to that global prototype when no local foreground prototype qualifies.
+- Added `--alp-foreground-coverage-threshold` with a default of `0.95`, finite `(0, 1]` validation, and verified propagation into local foreground prototype selection.
+- Kept the background local-prototype threshold fixed at `0.95`; global-prototype construction, fallback, DINOv2, official confidence CCA, MedSAM refinement, one-shot sampling, and query-GT isolation are unchanged.
+- Added non-overwriting result directories, canonical coarse/refined prediction folders, per-query combined metrics, local foreground prototype counts, and explicit threshold metadata.
+- Added a completed-run validator and report generator for three threshold directories. It rejects support, seed, query order/membership, split, CCA, query-count, or prediction-completeness mismatches before producing CSV, PNG charts, all-query native-resolution overlays, representative cases, and Chinese reports.
+- Added private visualization outputs to `.gitignore`.
+- Verified by read-only comparison that seed `20261125` still reproduces the original validation support and the same ordered 50-query set.
+- Ran Python bytecode compilation, both CLI help checks, and the complete synthetic suite: 38 tests passed.
+
+### Approved real Validation execution
+
+- After explicit user approval, ran thresholds 0.80, 0.90, and 0.95 in that order on the fixed 50-slice Validation Query set with the original support, seed `20261125`, and official single-region confidence CCA.
+- Every run produced 50 metric rows, 50 coarse masks, and 50 refined masks. Support identity, query membership/order, model configuration, and query-GT isolation matched across all runs.
+- All three thresholds selected zero local foreground prototypes and therefore used the unchanged global-prototype fallback. All per-slice metrics and all coarse/refined masks were identical across thresholds by SHA-256 comparison.
+- Aggregate refined Dice/Patient Dice/IoU/precision/recall were 0.4087/0.3773/0.2881/0.4352/0.4511 for every threshold. Coarse Dice was 0.3680 for every threshold.
+- End-to-end wall times were 87.885/90.356/86.673 seconds for thresholds 0.80/0.90/0.95. DINO and MedSAM peak allocated memory remained approximately 1297.3 and 2791.4 MiB.
+- Generated and inspected all 50 refined comparisons, all 50 coarse comparisons, representative cases, six metric charts, comparison tables, execution timings, and the Chinese report. All 159 PNG files passed decode verification.
+- No Test inference, source-data mutation, checkpoint change, commit, or push was performed.
+
+### Support-mask coverage diagnostic
+
+- Audited the fixed support mask at the exact DINO feature resolution. Input 672 with DINOv2 ViT-L/14 produces a 48 × 48 patch-token map; `14` is the patch size, not a 14 × 14 runtime grid.
+- Current adapter: 6 × 6 non-overlapping pooling produces an 8 × 8 coverage grid. Maximum foreground coverage is 0.6944, so thresholds 0.80/0.90/0.95 select zero local foreground prototypes.
+- Requested hypothetical 14 × 14 adaptive mapping from the 48 × 48 feature mask has maximum coverage 0.9375; strict thresholds 0.80 and 0.90 select one cell, while 0.95 selects none. Direct native-mask adaptive pooling gives a different maximum (0.6615), demonstrating that the mapping definition matters.
+- Pinned ProtoSAM `validation_protosam.py` passes `isval=True` and `val_wsize=2`; `alpmodule.py` then uses 2 × 2 average pooling. On the 48 × 48 feature mask this yields a 24 × 24 grid with four cells at coverage 1.0, so the original 0.95 threshold selects four local prototypes.
+- Conclusion: the zero-prototype ablation is primarily explained by a pooling-configuration mismatch in the current adapter, not evidence that the official 0.95 threshold must be lowered. The unrelated `sliding_window_confidence_segmentation` helper processes query confidence and is disabled by default.
+- No source code or model result was changed during this read-only diagnostic. Coverage matrices, CSV files, heatmaps, and a JSON summary were saved under the existing private ablation result tree.
+
+## 2026-12-06 — ALP Support Prototype Pooling alignment and closure
+
+### Completed
+
+- Added explicit `official_validation` and `legacy_grid` pooling modes. The alignment experiment explicitly selected pinned ProtoSAM Validation `val_wsize=2`; after that experiment was closed, the current default was restored to the Original Baseline: threshold 0.95 with `legacy_grid`, an 8×8 prototype grid, and a 6×6 pooling window on 48×48 DINO features. `official_validation` remains available only when explicitly selected.
+- Kept threshold 0.95, strict `>`, one-shot sampling, global prototype formula, fallback, background threshold, DINOv2/MedSAM weights, and official confidence CCA unchanged.
+- Verified the fixed real Support produces four local foreground prototypes, five total foreground prototypes including global, and 554 local background prototypes in the aligned path. The legacy path still produces zero local foreground prototypes.
+- Added tests for 2×2→24×24 behavior, strict-threshold fallback, local-prototype participation in query logits, and legacy 6×6 reproducibility. Full `unittest` discovery passed 41 tests.
+- Completed a one-query GPU smoke and then one authorized 50-query Validation run. No Test query was run.
+- Generated before/after CSVs, three metric charts, 50 combined CT panels, 50 coarse panels, 50 refined panels, representative cases, a Markdown homepage, and a full Chinese report. A representative panel was visually inspected.
+
+### Result and decision
+
+- Historical 6×6: Local FG 0, Coarse Dice 0.3680, Refined Dice 0.4087, Patient Dice 0.3773.
+- Official 2×2 alignment: Local FG 4, Coarse Dice 0.1312, Refined Dice 0.1549, Patient Dice 0.1435.
+- Refined per-query Dice improved on 3/50, degraded on 44/50, and tied on 3/50; all 50 coarse and refined masks changed at least one pixel.
+- The result is retained without tuning. ALP threshold, pooling-window, and shot exploration is now closed pending a new user research decision.
+- No source medical data, annotation, split, checkpoint, historical result, Git commit, or remote was modified.
+
+## 2026-12-06 — Original ProtoMedSAM N=5 Support Validation
+
+- Restored and explicitly selected the historical baseline configuration: threshold 0.95, `legacy_grid`, 6×6 pooling, 8×8 grid, one-shot support, official confidence CCA, and unchanged MedSAM refinement.
+- Ran the five predeclared support seeds `20261125`–`20261129` on the same ordered 50-slice positive Validation Query set. Each seed selected one support image-mask pair independently; this was five one-shot runs, not a five-shot input.
+- All five runs completed successfully with 50 metric rows, 50 coarse masks, and 50 refined masks per round. Query membership/order and model configuration matched across all rounds; Test was not run.
+- Refined mean Dice across support draws was 0.418634 ± 0.076266 sample SD, with minimum 0.316717, maximum 0.529959, and range 0.213241.
+- Five distinct support CTs from four distinct support patients were used. All five supports produced zero local foreground prototypes under the historical 6×6 grid and therefore used the original global foreground fallback.
+- The observed spread is direct evidence of support-selection sensitivity in this fixed Validation protocol. It is not a Test result or a confidence interval over query slices.
+- No code, configuration, split, weight, source medical data, historical output, Git commit, or remote was changed during the experiment.

@@ -20,6 +20,22 @@ env/
 configs/*.local.yaml
 configs/*.local.yml
 
+# Local caches, scratch files, and temporary experiment outputs
+.cache/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.log
+*.orig
+*.rej
+*~
+results/tmp/**
+results/temp/**
+experiments/private/**
+experiments/tmp/**
+
 # Editors and operating systems
 .idea/
 .vscode/
@@ -31,6 +47,7 @@ desktop.ini
 data/raw/**
 data/processed/**
 data/splits/**
+data/private/**
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/splits/.gitkeep
@@ -50,6 +67,7 @@ checkpoints/**
 results/predictions/**
 results/metrics/private/**
 results/figures/private/**
+results/visualizations/private/**
 !results/predictions/.gitkeep
 
 # Experiment trackers and notebooks
@@ -58,6 +76,21 @@ mlruns/
 .ipynb_checkpoints/
 
 # Credentials and archives
+.secrets/
+secrets.local/
+.aws/
+.npmrc
+.pypirc
+.netrc
+credentials.json
+credentials.local.json
+token.json
+*.token
+*.secret
+client_secret*.json
+service_account*.json
+service-account*.json
+application_default_credentials.json
 *.pem
 *.key
 *.pfx

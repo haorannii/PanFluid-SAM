@@ -162,3 +162,80 @@ Timing differences between shot counts are noisy single-run measurements and are
 | 0.6561 | 0.6634 | 0.5066 | 35.44 | 0.5561 | 0.8472 | 0.2236 | 2769.1 |
 
 Interpretation: MedSAM has substantial headroom when query localization is supplied by GT. This supports automatic prompt localization as a major current bottleneck, but the Oracle row is not a fair automatic-method comparison.
+
+## 2026-12-06 — ALP threshold ablation code-validation checkpoint
+
+- Scope: implementation and synthetic tests only; not a medical-image performance experiment.
+- Added configurable ALP local foreground coverage thresholds 0.80, 0.90, and 0.95 with 0.95 as the backward-compatible default.
+- Read-only protocol verification confirmed that seed `20261125` reproduces the existing support selection and ordered 50-slice Validation query set.
+- Synthetic checks covered threshold propagation, default compatibility, invalid values, local prototype counts, fixed background selection, non-overwriting output, prediction-mask alignment, and end-to-end report generation.
+- Verification result: Python compile succeeded; both CLI help commands succeeded; all 38 unit tests passed.
+- Status at this checkpoint before later approval: full GPU Validation was **not run**, and no ablation metric or preferred threshold was claimed.
+
+## 2026-12-06 — ALP foreground coverage threshold real Validation
+
+- Authorization: complete GPU Validation explicitly approved after the code-only checkpoint.
+- Order: 0.80, then 0.90, then 0.95.
+- Protocol: fixed one-shot support, seed `20261125`, same 50 positive Validation queries in the same order, DINOv2 ViT-L/14, ALP 8 × 8 grid, official single-region confidence CCA, MedSAM ViT-B refinement.
+- Query GT was read only after coarse and refined predictions completed. Test Query was not run.
+- Completeness: each threshold produced 50 metric rows, 50 coarse masks, and 50 refined masks; all protocol invariants passed.
+
+| Threshold | Local FG prototypes | Coarse Dice | Refined Dice | Patient Dice | IoU | Precision | Recall | Wall time s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.80 | 0.00 | 0.3680 | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 | 87.885 |
+| 0.90 | 0.00 | 0.3680 | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 | 90.356 |
+| 0.95 | 0.00 | 0.3680 | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 | 86.673 |
+
+- All per-slice metric vectors and all coarse/refined masks were identical across thresholds. The 0.95 output also matched the historical baseline masks and aggregate metrics exactly.
+- Interpretation: no threshold is empirically better in this experiment. All three thresholds trigger the same global-prototype fallback because no local foreground grid cell exceeds even 0.80 coverage.
+- Conservative decision: retain the original 0.95 baseline for continuity, not because it has higher segmentation performance.
+- Visual verification: 159 generated PNG files decoded successfully; representative cases and the main metric charts were manually inspected.
+
+## 2026-12-06 — Fixed-support ALP coverage diagnostic
+
+- Type: read-only diagnostic; no model inference and no Test access.
+- DINO feature-mask resolution:48×48 from672×672 input and ViT-L/14 patches.
+- Current adapter 8 × 8 grid (6 × 6 pooling): maximum coverage 0.6944; local prototype counts at strict 0.80/0.90/0.95 are 0/0/0.
+- Hypothetical14×14 adaptive grid from the48×48 mask: maximum0.9375; counts at strict0.80/0.90/0.95 are1/1/0.
+- Pinned ProtoSAM validation configuration (2×2 pooling,24×24 grid): maximum1.0; counts at strict0.80/0.90/0.95 are4/4/4.
+- Evidence: pinned validation passes `isval=True, val_wsize=2`; the prototype module pools the support mask with that window during validation.
+- Decision boundary: do not interpret the zero-prototype threshold ablation as evidence for lowering the official threshold. First correct and verify the pooling configuration on Validation only.
+
+## 2026-12-06 — ALP official Validation pooling alignment
+
+- Type: implementation-alignment experiment on the fixed positive `validation_query`; not an independent Test experiment.
+- Only intended implementation change: Support Prototype Pooling from historical 6×6→8×8 to pinned Validation `val_wsize=2`→24×24.
+- Fixed conditions: one support image-mask pair, seed `20261125`, threshold 0.95, strict `>`, same ordered 50 queries, DINOv2 ViT-L/14, MedSAM ViT-B, official confidence CCA, no training.
+- Fixed Support audit: 4 local foreground prototypes + 1 unchanged global foreground prototype; 554 local background prototypes. Historical baseline had 0 local foreground and 58 local background prototypes.
+- Completeness: one-query smoke passed; full run produced 50 metric rows, 50 coarse masks, and 50 refined masks. Support identity and query membership/order match the historical run. Test Query was not executed.
+
+| Implementation | Pooling | Local FG | Coarse Dice | Refined Dice | Patient Dice | IoU | Precision | Recall | DINO+MedSAM s |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Historical adapter | 6×6→8×8 | 0 | 0.367986 | 0.408702 | 0.377335 | 0.288107 | 0.435190 | 0.451134 | 28.775 |
+| Pinned Validation alignment | 2×2→24×24 | 4 | 0.131226 | 0.154902 | 0.143522 | 0.094079 | 0.329396 | 0.123343 | 27.964 |
+
+- Per-query refined Dice: 3 improved, 44 degraded, 3 unchanged. Every coarse and refined mask changed at least one pixel.
+- Timing is the recorded sum of per-query DINO and MedSAM model stages, excluding loading, I/O, metrics, and report generation.
+- Claim boundary: this establishes alignment of the local Support pooling path only, not complete ProtoSAM reproduction.
+- Decision: report the decrease without tuning and stop ALP threshold/window/shot exploration. The historical 59-slice Test remains locked and was not rerun.
+
+## 2026-12-06 — Original ProtoMedSAM N=5 Support sensitivity Validation
+
+- Type: five independent training-free one-shot Validation runs; not multi-shot inference and not Test.
+- Fixed configuration: threshold 0.95, strict `>`, `legacy_grid` 6×6→8×8, original global fallback, DINOv2 ViT-L/14, MedSAM ViT-B, official confidence CCA, 50 positive Validation queries in an identical order.
+- Support seeds: `20261125`–`20261129`; five distinct support images from four support patients.
+- Completeness: five successes, zero failures; every round produced 50 combined metric rows, 50 coarse masks, and 50 refined masks. Local foreground prototype count was zero in every round.
+
+| Run | Refined Mean Dice | Patient Mean Dice | Status |
+| ---: | ---: | ---: | --- |
+| 1 | 0.408702 | 0.377335 | success |
+| 2 | 0.529959 | 0.485031 | success |
+| 3 | 0.432812 | 0.389763 | success |
+| 4 | 0.316717 | 0.282986 | success |
+| 5 | 0.404979 | 0.389238 | success |
+
+- Across-support arithmetic mean: 0.418634.
+- Sample SD (`ddof=1`): 0.076266.
+- Minimum/maximum/range: 0.316717 / 0.529959 / 0.213241.
+- Interpretation: the historical ProtoMedSAM one-shot pipeline is materially sensitive to which single support image is sampled under this fixed Validation protocol. The SD is across five support draws, not across the 50 query slices.
+- Test Query and Test GT were not accessed. No algorithm parameter was changed in response to any round.

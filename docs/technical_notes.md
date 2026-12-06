@@ -114,7 +114,7 @@ Earlier pushes reached neither an authentication rejection nor a repository perm
 
 ### 3. Prototype 如何生成
 
-`adaptive_local_prototype_matching()` 将 support mask 对齐到 48 × 48 feature grid。前景采用官方 `gridconv+`：8 × 8 局部网格中，当局部前景覆盖率超过 0.95 时进行 masked average pooling，同时增加一个全局前景 prototype；背景采用局部 prototypes。每个 prototype 是 1024 维向量。
+`prototype_logits()` 将 support mask 对齐到 48 × 48 feature grid。当前默认保持 Original Baseline：ALP threshold 为0.95，使用 `legacy_grid` 的8×8 prototype grid，因此在48×48 DINO特征图上采用6×6 pooling窗口；覆盖率严格大于0.95的cell形成local prototype，同时增加一个mask-weighted global foreground prototype。`official_validation` 仅在显式指定时作为兼容模式使用固定2×2窗口并产生24×24局部网格，不是默认模式。每个prototype是1024维向量。
 
 ### 4. 相似度如何计算
 
@@ -180,3 +180,41 @@ HD95 使用 2D 四连通 inner surface，计算 prediction surface 到 target su
 推理时间只覆盖同步后的模型 forward：UniverSeg forward、DINO feature/prototype stage、MedSAM image encoder/prompt decoder；不包含模型加载、磁盘 I/O、保存预测或 HD95 后处理。GPU memory 是 PyTorch peak allocated memory，ProtoMedSAM 分 DINO 与 MedSAM stage 报告，不是系统级总显存占用。
 
 自动 ProtoMedSAM 在 test 上相对 coarse Dice 增加 0.0221，但 HD95 增加 5.60 px，且 24/59 切片 Dice 退化。Oracle MedSAM 显著更强，支持“自动定位仍是主要瓶颈之一”这一工程推断；它不能证明 prototype 是唯一原因，也不能与自动方法作同条件排名。
+
+## ALP foreground coverage threshold ablation implementation
+
+当前项目实现中的 ALP local prototype coverage 比较使用严格 `>`，不是 `>=`。原始默认值为 `0.95`。局部前景原型来自 support feature grid 的平均特征，其对应 support mask grid coverage 必须大于阈值；mask-weighted global foreground prototype 始终加入。若没有合格 local foreground prototype，则使用 global prototype 作为原有 fallback。
+
+本次消融参数只控制 local foreground prototype coverage。Local background prototype coverage 固定为原始 `0.95`，因此 0.80/0.90/0.95 三组的唯一算法变量是前景筛选阈值。Support DINO feature 仍只提取一次并在所有 queries 中复用；当前 `prototype_logits` 会对每个 query 重新构造相同的 support prototype set，这不改变数值结果，但 local prototype count 会逐 query 明确记录。
+
+每个阈值目录同时保存 `predictions/coarse/` 和 `predictions/refined/`，以及兼容既有工具的 legacy mask 目录。`metrics.csv` 同时记录 threshold、support、seed、query、local foreground prototype count、coarse/refined overlap metrics 和 patient Dice。报告生成器只接受固定 50-query Validation、相同 support/seed/query order、`official_confidence_cca` 且全部预测齐全的三组输出。
+
+可视化在原始像素网格读取 CT、GT 与预测；任何 shape mismatch 都会报错，不对 mask 做缩放、平滑或形态学修改。颜色定义为 TP 绿色、FP 红色、FN 蓝色。代表病例按三组 refined Dice 的逐病例均值排序，选择最小、最接近中位数和最大值，避免偏向某一个阈值。
+
+输出中的 `Recall` 是像素级 sensitivity，不是实例级 lesion detection recall。
+
+完整 Validation 运行显示，0.80、0.90 和0.95的 local foreground prototype count 均为0。由于筛选条件为严格 `>`，当前 support mask 在 8 × 8 ALP grid 下没有任何 pooled cell 的前景覆盖率超过0.80；三组因此都使用相同的 global foreground prototype fallback。三组 coarse/refined mask 的 SHA-256 与逐切片指标完全一致，不能认定任一阈值分割效果更好。保留0.95只能作为保持原始 baseline 的保守选择，而不是性能优势结论。
+
+### Support coverage grid audit
+
+For the fixed support, DINOv2 receives 672 × 672 input and produces a 48 × 48 patch-token feature map because ViT-L/14 uses 14-pixel patches. The number `14` is the patch side length, not the runtime prototype-grid side length.
+
+- Current adapter: `kernel = 48 // 8 = 6`; `avg_pool2d` therefore produces an 8 × 8 non-overlapping grid. Its maximum foreground coverage is 25/36 = 0.6944.
+- Hypothetical 14 × 14 adaptive pooling after nearest-neighbour mapping to 48 × 48: maximum 15/16 = 0.9375; strict `>0.80` and `>0.90` each select one cell, while `>0.95` selects none. This is diagnostic only and is not the current or pinned official path.
+- Pinned ProtoSAM validation: `validation_protosam.py` passes `isval=True, val_wsize=2`; `MultiProtoAsConv.get_prototypes` uses `F.avg_pool2d(..., val_wsize)`. At 48 × 48 this is a 24 × 24 grid with 2 × 2 windows. The support has four cells at coverage 1.0, so strict `>0.95` selects four local prototypes.
+
+The pinned function named `sliding_window_confidence_segmentation` is a separate query-confidence post-processing helper and is disabled in the supplied configuration. The support-prototype operation is ordinary non-overlapping average pooling because PyTorch defaults stride to kernel size when stride is omitted.
+
+### Pooling alignment completion and claim boundary
+
+The adapter exposes two explicit paths. `legacy_grid` is the restored default and preserves the historical target-grid implementation (`prototype_grid_size=8`, hence a 6×6 window on 48×48 features). `official_validation` remains available explicitly and applies the pinned `val_wsize=2`. Both use strict `>` and the unchanged threshold 0.95. The global foreground formula and the empty-local fallback remain unchanged.
+
+For the fixed real support, the official path produces four local foreground prototypes plus one global foreground prototype. The same 2×2 pooling and strict background threshold produce 554 local background prototypes. When local foreground prototypes are present, the implementation concatenates them with the global vector before `_prototype_score`; a unit test confirms this path changes query logits relative to a forced global-only fallback.
+
+The full 50-query Validation comparison yielded refined Dice 0.1549 after alignment versus 0.4087 for the historical 6×6 adapter. This is an observed single-support result, not evidence that official 2×2 pooling is universally inferior. Alignment of this local pooling path must not be described as complete reproduction of every ProtoSAM implementation detail. No further ALP threshold, pooling-window, or shot exploration is planned.
+
+### N=5 one-shot support sensitivity
+
+Five fixed seeds each select exactly one support image-mask pair and rebuild prototypes before predicting the same 50 Validation queries. This is repeated one-shot inference, not simultaneous five-shot conditioning. With the restored historical 6×6 grid, all five supports selected zero local foreground prototypes, so differences arise from the support-dependent global foreground/background prototype representation rather than local foreground count.
+
+The five refined mean Dice values have arithmetic mean 0.418634, sample SD 0.076266, and range 0.213241. This SD measures variation across support draws; it must not be described as slice-level uncertainty or a confidence interval. Five observations from four support patients remain too few for a population-level variance claim.

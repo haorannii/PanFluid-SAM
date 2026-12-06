@@ -28,7 +28,13 @@ upstream_dependencies:
 model:
   coarse_encoder: dinov2_vitl14
   alp_input_size: 672
-  prototype_grid_size: 8
+  alp_pooling_mode: legacy_grid
+  alp_pooling_window_size: 6
+  alp_output_grid_size: 8
+  legacy_prototype_grid_size: 8
+  official_validation_window_size: 2
+  official_validation_output_grid_size: 24
+  alp_foreground_coverage_threshold: 0.95
   refinement: medsam_vit_b
   medsam_input_size: 1024
   task_specific_parameter_update: false

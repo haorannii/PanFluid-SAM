@@ -64,7 +64,7 @@ UniverSeg v1 was evaluated on 50 Exudate-positive validation slices from three p
 
 These are preliminary validation results under a provisional label mapping. They are not test-set results or clinical validation.
 
-The official-protocol one-shot ProtoMedSAM path has also been executed on the same 50 positive validation slices with the same single support image-mask pair. Query masks were used only after prediction for metrics.
+The project ProtoMedSAM one-shot adapter has also been executed on the same 50 positive validation slices with the same single support image-mask pair. Query masks were used only after prediction for metrics. The current default preserves the Original Baseline: ALP threshold 0.95, `legacy_grid` pooling, an 8 × 8 prototype grid, and therefore a 6 × 6 pooling window on the 48 × 48 DINO feature map. The pinned ProtoSAM-compatible `official_validation` mode remains available only when explicitly selected and uses `val_wsize=2`, producing a 24 × 24 grid; it is not the default. This local pooling alignment must not be described as complete reproduction of every ProtoSAM implementation detail.
 
 | One-shot method | Slice Dice | Patient Dice | IoU | Precision | Recall |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -73,6 +73,7 @@ The official-protocol one-shot ProtoMedSAM path has also been executed on the sa
 | ProtoMedSAM, all components | 0.3852 | 0.3531 | 0.2640 | 0.3842 | 0.4658 |
 | Prototype coarse mask, official confidence CCA | 0.3680 | 0.3429 | 0.2495 | 0.3925 | 0.4027 |
 | ProtoMedSAM, official confidence CCA | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 |
+| ProtoMedSAM, aligned 2×2 pooling + official confidence CCA | 0.1549 | 0.1435 | 0.0941 | 0.3294 | 0.1233 |
 
 These are single-seed validation results and are not evidence that one method is universally superior.
 
@@ -83,7 +84,7 @@ Session 005 locked the validation-selected protocol and ran the independent posi
 | UniverSeg 1-shot | 1 support image from 1 support patient | 0.2038 | 0.2072 | 0.1190 | 64.56 | 0.2710 | 0.1931 |
 | UniverSeg 10-shot | 10 support images from 10 support patients | 0.4932 | 0.5070 | 0.3441 | 50.56 | 0.4944 | 0.5526 |
 | Prototype coarse mask | 1-shot, official confidence CCA | 0.3728 | 0.3815 | 0.2423 | 73.45 | 0.3868 | 0.3946 |
-| ProtoMedSAM | 1-shot, official confidence CCA | 0.3949 | 0.4060 | 0.2666 | 79.05 | 0.4302 | 0.4020 |
+| ProtoMedSAM | 1-shot, historical 6×6 pooling, official confidence CCA | 0.3949 | 0.4060 | 0.2666 | 79.05 | 0.4302 | 0.4020 |
 | MedSAM ViT-B | **Ground-truth Box Prompt (Oracle Prompt)** | 0.6561 | 0.6634 | 0.5066 | 35.44 | 0.5561 | 0.8472 |
 
 The Oracle MedSAM row uses query ground truth to create one tight box and is not automatic segmentation or a few-shot result. ProtoMedSAM outperformed the equal-budget UniverSeg 1-shot control on overlap metrics, while UniverSeg 10-shot was stronger with ten times the support-image budget. MedSAM refinement improved mean Dice over the coarse prototype mask by 0.0221 but worsened mean HD95 by 5.60 pixels.

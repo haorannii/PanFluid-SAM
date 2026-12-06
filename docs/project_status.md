@@ -1,6 +1,6 @@
 # PanFluid-SAM 项目状态
 
-更新时间：2026-11-29（Asia/Shanghai）
+更新时间：2026-12-06（Asia/Shanghai）
 
 ## 核心研究问题
 
@@ -21,10 +21,12 @@ How can training-free SAM-based few-shot segmentation alleviate the shortage of 
 | DINOv2 源码与权重 | 完成 | revision `7764ea0`；ViT-L/14 权重完整且 SHA-256 已固定 |
 | MedSAM 权重 | 完成 | `medsam_vit_b.pth`，375,049,145 bytes；官方 MD5 完全匹配 |
 | ProtoMedSAM GPU smoke | 完成 | synthetic DINO coarse 与 MedSAM refinement 均为 finite output |
-| ProtoMedSAM 真实验证 | 完成 | 同一 1-shot support 预算、50 张固定验证切片；coarse/refined 和 CCA 消融均完成 |
+| ProtoMedSAM 真实验证 | Validation pooling 已对齐 | pinned validation 的2×2窗口已实现；固定1-shot、50张Validation完成。既有独立Test仍是历史6×6适配器结果，未重跑 |
 | 独立测试集 | 已执行一次 | 协议先在验证集锁定；3 位固定 test 患者、59 张 Exudate 阳性切片 |
 | HD95 | 已实现并测试 | 单位为 pixel；四连通内边界；单侧空 mask 使用图像对角线惩罚 |
 | MedSAM control | 已完成 | 明确标记 `Ground-truth Box Prompt (Oracle Prompt)`，不作为自动分割 |
+| ALP 前景阈值消融 | 完成 | 0.80/0.90/0.95 各完成固定50张 Validation；三组 local foreground prototypes 均为0，预测与指标完全相同；Test 未访问 |
+| ALP Pooling 对齐 | 完成并停止继续探索 | 2×2→24×24、threshold 0.95；固定Support产生4个local FG；50张Validation Refined Dice 0.1549；Test未运行 |
 
 ## 数据集与标签状态
 
@@ -57,6 +59,15 @@ How can training-free SAM-based few-shot segmentation alleviate the shortage of 
 
 全部验证结果只来自一个 seed、3 位验证患者和 target-positive slices。官方 CCA 的 refined Dice 比 coarse 高 0.0407，但 21/50 切片变差、3/50 持平，因此 MedSAM refinement 并非逐切片稳定增益。
 
+### ALP Support Pooling 对齐（Validation-only）
+
+| 实现 | Pooling | Local FG | Coarse Dice | Refined Dice | Patient Dice | IoU | Precision | Recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 历史适配器 | 6×6→8×8 | 0 | 0.3680 | 0.4087 | 0.3773 | 0.2881 | 0.4352 | 0.4511 |
+| pinned validation 对齐 | 2×2→24×24 | 4 | 0.1312 | 0.1549 | 0.1435 | 0.0941 | 0.3294 | 0.1233 |
+
+修正后 3/50 张 refined Dice 提高、44/50 下降、3/50 不变。该结果用于实现一致性检查，不触发继续调参，也不代表完整 ProtoSAM 已完全复现。
+
 ## Session 005 独立测试结果
 
 测试协议在查看 test 指标前已锁定：固定 patient split、support seed `20261125`、ProtoMedSAM official confidence CCA、阈值 0.5、仅阳性切片。59 张 query 来自 3 位固定 test 患者。HD95 因无可信空间间距而使用 pixel，不是 mm。
@@ -78,3 +89,11 @@ Oracle MedSAM 读取 query GT 生成单一紧致 box，不能称为自动分割�
 3. 原始 ProtoSAM/SAM 对照仍缺 verified SAM checkpoint；在资源和许可证确认前不填充结果。
 4. 可在 validation 上研究小目标、多灶保留和 support 选择，但必须预注册后续任何 confirmatory protocol。
 5. 教授 GPU 环境规格和合规条件仍为 `Unknown`，不能假定配置或上传医学数据。
+6. ALP validation pooling 已按 `val_wsize=2` 修正并完成一次固定50张Validation；该方向停止继续搜索阈值、窗口或shot数。
+7. 历史 independent Test 使用6×6适配器，不得因本次Validation结果重跑或替换；所有ALP结果必须明确区分历史适配器与局部pooling对齐实现。
+
+## Original ProtoMedSAM N=5 Support Validation
+
+固定原始6×6/8×8、threshold 0.95、1-shot和official confidence CCA，在完全相同的50张Validation Query上完成五个预设Support seed。五轮全部成功，使用5张不同Support CT、覆盖4位Support患者；Refined Mean Dice为0.408702、0.529959、0.432812、0.316717、0.404979。
+
+跨Support结果为 `0.418634 ± 0.076266`（样本标准差，ddof=1），极差0.213241。该结果说明单Support选择会显著影响当前ProtoMedSAM one-shot Validation表现。Test继续锁定，本结果不是独立Test结论。

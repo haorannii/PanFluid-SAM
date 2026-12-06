@@ -31,6 +31,26 @@ from panfluid_sam.fewshot.universeg import (
 
 DINOV2_MEAN = (0.485, 0.456, 0.406)
 DINOV2_STD = (0.229, 0.224, 0.225)
+DEFAULT_ALP_FOREGROUND_COVERAGE_THRESHOLD = 0.95
+ALP_BACKGROUND_COVERAGE_THRESHOLD = 0.95
+ALP_POOLING_OFFICIAL_VALIDATION = "official_validation"
+ALP_POOLING_LEGACY_GRID = "legacy_grid"
+ALP_POOLING_MODES = (
+    ALP_POOLING_OFFICIAL_VALIDATION,
+    ALP_POOLING_LEGACY_GRID,
+)
+ALP_OFFICIAL_VALIDATION_WINDOW_SIZE = 2
+
+
+def validate_alp_foreground_coverage_threshold(value: float) -> float:
+    """Validate an ALP foreground coverage threshold in the interval (0, 1]."""
+
+    threshold = float(value)
+    if not np.isfinite(threshold) or not 0.0 < threshold <= 1.0:
+        raise ValueError(
+            "ALP foreground coverage threshold must be finite and in the interval (0, 1]"
+        )
+    return threshold
 
 
 def load_rgb(path: str | Path) -> np.ndarray:
@@ -131,27 +151,51 @@ def prototype_logits(
     support_mask: torch.Tensor,
     query_features: torch.Tensor,
     *,
+    pooling_mode: str = ALP_POOLING_LEGACY_GRID,
     prototype_grid_size: int = 8,
-    threshold: float = 0.95,
+    foreground_coverage_threshold: float = DEFAULT_ALP_FOREGROUND_COVERAGE_THRESHOLD,
 ) -> tuple[torch.Tensor, dict[str, int | str]]:
-    """Mirror official ALP local/global prototype matching for one shot."""
+    """Run one-shot ALP local/global prototype matching.
 
+    ``official_validation`` uses the pinned ProtoSAM validation window
+    ``val_wsize=2``. ``legacy_grid`` preserves the historical PanFluid-SAM
+    target-grid implementation used by the 6x6-window/8x8-grid baseline.
+    """
+
+    foreground_coverage_threshold = validate_alp_foreground_coverage_threshold(
+        foreground_coverage_threshold
+    )
     if support_features.shape[0] != 1 or query_features.shape[0] != 1:
         raise ValueError("official one-shot path expects one support and one query image")
+    if pooling_mode not in ALP_POOLING_MODES:
+        raise ValueError(f"pooling_mode must be one of {ALP_POOLING_MODES}")
     feature_hw = support_features.shape[-2:]
-    if feature_hw[0] != feature_hw[1] or feature_hw[0] % prototype_grid_size:
-        raise ValueError("feature map must be square and divisible by prototype_grid_size")
+    if feature_hw[0] != feature_hw[1]:
+        raise ValueError("feature map must be square")
+    if pooling_mode == ALP_POOLING_OFFICIAL_VALIDATION:
+        kernel = ALP_OFFICIAL_VALIDATION_WINDOW_SIZE
+        if feature_hw[0] % kernel:
+            raise ValueError(
+                "feature map must be divisible by the official validation window size"
+            )
+    else:
+        if prototype_grid_size <= 0 or feature_hw[0] % prototype_grid_size:
+            raise ValueError(
+                "feature map must be divisible by prototype_grid_size in legacy_grid mode"
+            )
+        kernel = feature_hw[0] // prototype_grid_size
     mask = F.interpolate(support_mask.float(), size=feature_hw, mode="nearest")
     background = 1.0 - mask
-    kernel = feature_hw[0] // prototype_grid_size
     pooled_features = F.avg_pool2d(support_features, kernel)
 
-    def local_prototypes(region: torch.Tensor) -> torch.Tensor:
+    def local_prototypes(
+        region: torch.Tensor, coverage_threshold: float
+    ) -> torch.Tensor:
         pooled_region = F.avg_pool2d(region, kernel)
         flattened = pooled_features.permute(0, 2, 3, 1).reshape(-1, support_features.shape[1])
-        return flattened[pooled_region.reshape(-1) > threshold]
+        return flattened[pooled_region.reshape(-1) > coverage_threshold]
 
-    foreground_local = local_prototypes(mask)
+    foreground_local = local_prototypes(mask, foreground_coverage_threshold)
     foreground_global = (support_features * mask).sum(dim=(-1, -2)) / (
         mask.sum(dim=(-1, -2)) + 1e-5
     )
@@ -162,7 +206,10 @@ def prototype_logits(
         foreground = foreground_global
         foreground_mode = "mask"
 
-    background_local = local_prototypes(background)
+    # The ablation changes only foreground selection. Keeping the background
+    # threshold fixed makes the foreground threshold the sole algorithmic
+    # variable and preserves the original behaviour at the 0.95 default.
+    background_local = local_prototypes(background, ALP_BACKGROUND_COVERAGE_THRESHOLD)
     if background_local.numel():
         background_prototypes = background_local
     else:
@@ -180,7 +227,12 @@ def prototype_logits(
         dim=1,
     )
     details: dict[str, int | str] = {
+        "pooling_mode": pooling_mode,
+        "pooling_window_size": kernel,
+        "pooling_grid_height": int(pooled_features.shape[-2]),
+        "pooling_grid_width": int(pooled_features.shape[-1]),
         "foreground_mode": foreground_mode,
+        "local_foreground_prototypes": int(foreground_local.shape[0]),
         "foreground_prototypes": int(foreground.shape[0]),
         "background_prototypes": int(background_prototypes.shape[0]),
     }
@@ -366,6 +418,35 @@ def _release_model(model: torch.nn.Module | None, device: torch.device) -> None:
         torch.cuda.empty_cache()
 
 
+def prepare_new_output_directory(path: str | Path) -> Path:
+    """Create an output directory while refusing to overwrite prior results."""
+
+    destination = Path(path).expanduser().resolve()
+    if destination.exists() and any(destination.iterdir()):
+        raise FileExistsError(
+            f"output directory is not empty; choose a new directory: {destination}"
+        )
+    destination.mkdir(parents=True, exist_ok=True)
+    return destination
+
+
+def _save_prediction_mask(
+    destination: Path,
+    stage: str,
+    image_id: str,
+    prediction: np.ndarray,
+) -> None:
+    """Save canonical ablation masks and the legacy ProtoMedSAM layout."""
+
+    image = Image.fromarray(np.asarray(prediction, dtype=np.uint8) * 255)
+    for output_path in (
+        destination / "predictions" / stage / f"{image_id}.png",
+        destination / f"{stage}_masks" / f"{image_id}.png",
+    ):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(output_path)
+
+
 def run_protomed_sam_validation(
     *,
     manifest_path: str | Path,
@@ -377,7 +458,9 @@ def run_protomed_sam_validation(
     output_dir: str | Path,
     seed: int = 20261125,
     dinov2_input_size: int = 672,
+    alp_pooling_mode: str = ALP_POOLING_LEGACY_GRID,
     prototype_grid_size: int = 8,
+    alp_foreground_coverage_threshold: float = DEFAULT_ALP_FOREGROUND_COVERAGE_THRESHOLD,
     medsam_input_size: int = 1024,
     threshold: float = 0.5,
     keep_all_components: bool = True,
@@ -388,6 +471,11 @@ def run_protomed_sam_validation(
 ) -> dict[str, Any]:
     """Run one-shot coarse and MedSAM-refined inference on a fixed query split."""
 
+    alp_foreground_coverage_threshold = validate_alp_foreground_coverage_threshold(
+        alp_foreground_coverage_threshold
+    )
+    if alp_pooling_mode not in ALP_POOLING_MODES:
+        raise ValueError(f"alp_pooling_mode must be one of {ALP_POOLING_MODES}")
     records = _load_manifest(manifest_path)
     validate_manifest_patient_isolation(records)
     if query_split not in QUERY_SPLITS:
@@ -410,8 +498,7 @@ def run_protomed_sam_validation(
         torch.cuda.set_device(device)
         torch.empty(0, device=device)
     dataset_root = Path(dataset_dir).expanduser().resolve()
-    destination = Path(output_dir).expanduser().resolve()
-    destination.mkdir(parents=True, exist_ok=True)
+    destination = prepare_new_output_directory(output_dir)
 
     support_record = support[0]
     support_image = load_rgb(support_record["image_path"])
@@ -441,7 +528,9 @@ def run_protomed_sam_validation(
                 support_features,
                 support_mask_tensor.to(device),
                 query_features,
+                pooling_mode=alp_pooling_mode,
                 prototype_grid_size=prototype_grid_size,
+                foreground_coverage_threshold=alp_foreground_coverage_threshold,
             )
             restored_logits = F.interpolate(
                 feature_logits,
@@ -468,6 +557,15 @@ def run_protomed_sam_validation(
                     "dino_runtime_seconds": dino_runtime,
                     "component_count": len(boxes),
                     "coarse_empty": int(not coarse_prediction.any()),
+                    "local_foreground_prototype_count": prototype_details[
+                        "local_foreground_prototypes"
+                    ],
+                    "foreground_prototype_count": prototype_details[
+                        "foreground_prototypes"
+                    ],
+                    "background_prototype_count": prototype_details[
+                        "background_prototypes"
+                    ],
                 }
             )
             query_cache.append(
@@ -481,9 +579,9 @@ def run_protomed_sam_validation(
                     "prototype_details": prototype_details,
                 }
             )
-            output_path = destination / "coarse_masks" / f"{record['image_id']}.png"
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            Image.fromarray(coarse_prediction.astype(np.uint8) * 255).save(output_path)
+            _save_prediction_mask(
+                destination, "coarse", record["image_id"], coarse_prediction
+            )
     dino_peak = float(torch.cuda.max_memory_allocated(device) / 1024**2) if device.type == "cuda" else None
     _release_model(dino_model, device)
     dino_model = None
@@ -509,13 +607,14 @@ def run_protomed_sam_validation(
                 "medsam_runtime_seconds": medsam_runtime,
                 "component_count": len(item["boxes"]),
                 "coarse_empty": int(not item["coarse_prediction"].any()),
+                "local_foreground_prototype_count": item["prototype_details"][
+                    "local_foreground_prototypes"
+                ],
                 "medsam_predicted_iou_mean": float(np.mean(predicted_ious)) if predicted_ious else 0.0,
             }
         )
         item["refined_prediction"] = prediction
-        output_path = destination / "refined_masks" / f"{record['image_id']}.png"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(prediction.astype(np.uint8) * 255).save(output_path)
+        _save_prediction_mask(destination, "refined", record["image_id"], prediction)
     medsam_peak = float(torch.cuda.max_memory_allocated(device) / 1024**2) if device.type == "cuda" else None
     _release_model(medsam_model, device)
     medsam_model = None
@@ -530,11 +629,58 @@ def run_protomed_sam_validation(
         coarse_row.update(binary_segmentation_metrics(item["coarse_prediction"], target))
         refined_row.update(binary_segmentation_metrics(item["refined_prediction"], target))
 
+    coarse_patient_dice = _patient_metric(coarse_rows, "dice")
+    refined_patient_dice = _patient_metric(refined_rows, "dice")
+    combined_rows: list[dict[str, Any]] = []
+    for coarse_row, refined_row in zip(coarse_rows, refined_rows):
+        patient_id = str(coarse_row["patient_id"])
+        combined_rows.append(
+            {
+                "threshold": alp_foreground_coverage_threshold,
+                "alp_pooling_mode": prototype_details["pooling_mode"],
+                "pooling_window_size": prototype_details["pooling_window_size"],
+                "pooling_grid_height": prototype_details["pooling_grid_height"],
+                "pooling_grid_width": prototype_details["pooling_grid_width"],
+                "support_image_id": support_record["image_id"],
+                "support_patient_id": support_record["patient_id"],
+                "random_seed": seed,
+                "query_image_id": coarse_row["image_id"],
+                "query_patient_id": patient_id,
+                "local_foreground_prototype_count": coarse_row[
+                    "local_foreground_prototype_count"
+                ],
+                "foreground_prototype_count": coarse_row[
+                    "foreground_prototype_count"
+                ],
+                "background_prototype_count": coarse_row[
+                    "background_prototype_count"
+                ],
+                "coarse_dice": coarse_row["dice"],
+                "coarse_patient_dice": coarse_patient_dice[patient_id],
+                "coarse_iou": coarse_row["iou"],
+                "coarse_precision": coarse_row["precision"],
+                "coarse_lesion_recall": coarse_row["recall"],
+                "coarse_hd95_pixels": coarse_row["hd95"],
+                "refined_dice": refined_row["dice"],
+                "refined_patient_dice": refined_patient_dice[patient_id],
+                "refined_iou": refined_row["iou"],
+                "refined_precision": refined_row["precision"],
+                "refined_lesion_recall": refined_row["recall"],
+                "refined_hd95_pixels": refined_row["hd95"],
+            }
+        )
+
     for name, rows in (("coarse_metrics.csv", coarse_rows), ("refined_metrics.csv", refined_rows)):
         with (destination / name).open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
+    with (destination / "metrics.csv").open(
+        "w", encoding="utf-8-sig", newline=""
+    ) as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(combined_rows[0]))
+        writer.writeheader()
+        writer.writerows(combined_rows)
 
     result: dict[str, Any] = {
         "schema_version": 1,
@@ -552,7 +698,16 @@ def run_protomed_sam_validation(
         "query_image_count": len(coarse_rows),
         "query_ground_truth_usage": "metrics only after all predictions complete",
         "dinov2_input_size": dinov2_input_size,
-        "prototype_grid_size": prototype_grid_size,
+        "alp_pooling_mode": prototype_details["pooling_mode"],
+        "alp_pooling_window_size": prototype_details["pooling_window_size"],
+        "alp_pooling_output_grid": [
+            prototype_details["pooling_grid_height"],
+            prototype_details["pooling_grid_width"],
+        ],
+        "legacy_prototype_grid_size_parameter": prototype_grid_size,
+        "alp_foreground_coverage_threshold": alp_foreground_coverage_threshold,
+        "alp_foreground_comparison_operator": ">",
+        "alp_background_coverage_threshold": ALP_BACKGROUND_COVERAGE_THRESHOLD,
         "medsam_input_size": medsam_input_size,
         "keep_all_components": keep_all_components,
         "component_policy": "all" if keep_all_components else "official_confidence_cca",
@@ -560,6 +715,16 @@ def run_protomed_sam_validation(
         "coarse_empty_count": sum(row["coarse_empty"] for row in coarse_rows),
         "mean_component_count": float(np.mean([row["component_count"] for row in coarse_rows])),
         "max_component_count": int(max(row["component_count"] for row in coarse_rows)),
+        "mean_local_foreground_prototype_count": float(
+            np.mean(
+                [row["local_foreground_prototype_count"] for row in coarse_rows]
+            )
+        ),
+        "query_image_ids": [row["image_id"] for row in coarse_rows],
+        "prediction_layout": {
+            "coarse": "predictions/coarse/<query_image_id>.png",
+            "refined": "predictions/refined/<query_image_id>.png",
+        },
         "dino_peak_gpu_memory_mib": dino_peak,
         "medsam_peak_gpu_memory_mib": medsam_peak,
         "dino_total_runtime_seconds": float(sum(row["dino_runtime_seconds"] for row in coarse_rows)),

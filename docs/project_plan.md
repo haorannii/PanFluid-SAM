@@ -28,6 +28,15 @@
 | 9 | 12-02 | 整理 test 结果与 patient-level 分布；不再重复 test 推理 | 待开始 |
 | 10 | 12-03 | 全流程复现、论文图表、文档和交付检查 | 待开始 |
 
+## 2026-12-06 后续维护任务
+
+- ALP foreground coverage threshold 0.80/0.90/0.95 的代码、测试、固定50张 Validation 运行和报告生成均已完成。
+- 三组均未产生 local foreground prototype，预测与指标完全一致；当前消融不能支持更换原始0.95 baseline。
+- 已将 Support Prototype Pooling 对齐 pinned ProtoSAM validation：`val_wsize=2`，48×48 feature map 输出24×24网格；固定Support产生4个local foreground prototypes。
+- 对齐实现只完成一组 threshold 0.95 的固定50张Validation。Refined Dice由历史6×6的0.4087降至0.1549，结果如实保留。
+- ALP方向到此停止：不再搜索阈值、pooling窗口、shot数，不引入新模型或训练；Test继续锁定且不重跑。
+- 已完成Original ProtoMedSAM N=5 Support Validation：五个预设seed各自独立进行一次1-shot推理，50张Validation Query顺序固定；五轮Dice均值0.418634、样本标准差0.076266。该结果用于量化Support选择敏感性，不触发调参或Test重跑。
+
 ## 固定实验协议
 
 - Split seed：`20261124`，12 Support Pool / 3 Validation Query / 3 Test Query。
